@@ -59,13 +59,16 @@ public class SecurityConfiguration {
                             .requestMatchers("/*/v3/api-docs/**", "/*/swagger-ui/**", "/*/swagger-ui.html", "/oauth2/**").permitAll()
                             .requestMatchers("/swagger-ui.html").permitAll()
                             .requestMatchers(HttpMethod.POST, "/prefecture-applications").permitAll()
-                            .requestMatchers(HttpMethod.GET, "/prefecture-applications").permitAll().requestMatchers("/prefecture-applications/list").hasRole("SUPERUSER")
+                            .requestMatchers(HttpMethod.GET, "/prefecture-applications").permitAll()
+                            .requestMatchers("/prefecture-applications/list").hasRole("SUPERUSER")
+                            .requestMatchers(HttpMethod.GET, "/prefecture-applications/*").hasRole("SUPERUSER")
                             .requestMatchers("/files/prefecture-applications/documents/**").permitAll()
                             .requestMatchers(HttpMethod.OPTIONS).permitAll()
                             .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                             .requestMatchers("/auth/login", "/auth/register", "/auth/complete/google").permitAll()
                             .requestMatchers(HttpMethod.GET, "/journey/metrics").hasRole("ADMIN")
 
+                            .requestMatchers(HttpMethod.GET, "/prefectures/*/overview").hasRole("SUPERUSER")
                             .requestMatchers(HttpMethod.GET, "/prefectures/**").permitAll()
                             .requestMatchers("/prefectures/**").hasRole("SUPERUSER")
 

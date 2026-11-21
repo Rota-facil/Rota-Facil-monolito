@@ -2,6 +2,7 @@ package com.rota.facil.prefectures.http.controllers;
 
 import com.rota.facil.prefectures.business.useCases.prefectures.CreatePrefectureApplicationUseCase;
 import com.rota.facil.prefectures.business.useCases.prefectures.FetchPrefectureApplicationByPublicAccessTokenUseCase;
+import com.rota.facil.prefectures.business.useCases.prefectures.FetchPrefectureApplicationByIdUseCase;
 import com.rota.facil.prefectures.business.useCases.prefectures.ListPrefecturesApplicationsUseCase;
 import com.rota.facil.prefectures.http.dto.request.prefecture.application.CreatePrefectureApplicationRequest;
 import com.rota.facil.prefectures.http.dto.response.prefecture.application.CreatePrefectureApplicationResponse;
@@ -27,6 +28,7 @@ import java.util.UUID;
 public class PrefectureApplicationController {
     private final CreatePrefectureApplicationUseCase createPrefectureApplicationUseCase;
     private final FetchPrefectureApplicationByPublicAccessTokenUseCase fetchPrefectureApplicationByPublicAccessTokenUseCase;
+    private final FetchPrefectureApplicationByIdUseCase fetchPrefectureApplicationByIdUseCase;
     private final ListPrefecturesApplicationsUseCase listPrefecturesApplicationsUseCase;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -42,6 +44,11 @@ public class PrefectureApplicationController {
             @RequestParam(name = "public_access_token") UUID publicAccessToken
     ) {
         return ResponseEntity.ok(this.fetchPrefectureApplicationByPublicAccessTokenUseCase.execute(publicAccessToken));
+    }
+
+    @GetMapping("/{applicationId}")
+    public ResponseEntity<PrefectureApplicationResponse> fetchById(@PathVariable UUID applicationId) {
+        return ResponseEntity.ok(this.fetchPrefectureApplicationByIdUseCase.execute(applicationId));
     }
 
     @GetMapping("/list")

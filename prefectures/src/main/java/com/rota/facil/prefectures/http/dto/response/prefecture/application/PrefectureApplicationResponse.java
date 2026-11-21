@@ -12,6 +12,7 @@ public record PrefectureApplicationResponse(
         String municipality,
         BrazilianState state,
         String ibgeCode,
+        String cnpj,
         String institutionalEmail,
         String institutionalPhone,
         String responsibleName,

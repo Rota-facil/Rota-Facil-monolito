@@ -15,6 +15,7 @@ import java.util.UUID;
 
 @Repository
 public interface BoardPointRepository extends JpaRepository<BoardPointEntity, UUID> {
+    long countByPrefectureIdAndActiveTrue(UUID prefectureId);
     Optional<BoardPointEntity> findByIdAndPrefectureIdAndActiveTrue(UUID id, UUID prefectureId);
     Page<BoardPointEntity> findAllByPrefectureIdAndActiveTrue(UUID prefectureId, Pageable pageable);
 

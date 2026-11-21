@@ -17,6 +17,7 @@ import java.util.UUID;
 
 @Repository
 public interface UserRepository extends JpaRepository<UserEntity, UUID> {
+    long countByPrefectureIdAndActiveTrue(UUID prefectureId);
     long countByPrefectureIdAndRoleAndActiveTrue(UUID prefectureId, Role role);
     Optional<UserEntity> findByEmailAndActiveTrue(String email);
     Optional<UserEntity> findByIdAndPrefectureId(UUID id, UUID prefectureId);

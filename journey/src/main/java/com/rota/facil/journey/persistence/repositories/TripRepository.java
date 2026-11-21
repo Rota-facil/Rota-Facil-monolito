@@ -23,6 +23,8 @@ import java.util.UUID;
 @Repository
 public interface TripRepository extends JpaRepository<TripEntity, UUID> {
 
+    long countByPrefectureIdAndActiveTrue(UUID prefectureId);
+
     long countByPrefectureIdAndActualStatus(UUID prefectureId, Progress actualStatus);
 
     @Query(value = """

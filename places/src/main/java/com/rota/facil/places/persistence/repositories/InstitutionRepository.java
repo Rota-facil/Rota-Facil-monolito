@@ -15,6 +15,7 @@ import java.util.UUID;
 
 @Repository
 public interface InstitutionRepository extends JpaRepository<InstitutionEntity, UUID> {
+    long countByPrefectureIdAndActiveTrue(UUID prefectureId);
     Optional<InstitutionEntity> findByIdAndPrefectureIdAndActiveTrue(UUID id, UUID prefectureId);
     Page<InstitutionEntity> findAllByPrefectureIdAndActiveTrue(UUID prefectureId, Pageable pageable);
 
