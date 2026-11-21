@@ -37,8 +37,10 @@ public class PrefectureApplicationDocumentsEntity {
     @Column(name = "file_size_bytes")
     private Long fileSizeBytes;
 
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
     @Column(name = "file_category")
-    private FileCategory fileCategory;
+    private FileCategory fileCategory = FileCategory.PREFECTURE_APPLICATION_DOCUMENT;
 
     @Builder.Default
     @CreationTimestamp

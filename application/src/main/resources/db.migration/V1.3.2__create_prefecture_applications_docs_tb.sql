@@ -11,5 +11,5 @@ CREATE TABLE prefecture_application_documents_tb (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT fk_application_documents_application
-    FOREIGN KEY (application_id) REFERENCES REFERENCES prefecture_applications_tb(application_id) ON DELETE CASCADE
+    FOREIGN KEY (application_id) REFERENCES prefecture_applications_tb(application_id) ON DELETE CASCADE
 );

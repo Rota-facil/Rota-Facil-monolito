@@ -5,22 +5,30 @@ import com.rota.facil.files.domain.enums.FileCategory;
 import com.rota.facil.files.persistence.entities.PrefectureApplicationDocumentsEntity;
 import com.rota.facil.files.persistence.repositories.PrefectureApplicationDocumentsRepository;
 import com.rota.facil.files.storage.FileStorage;
+import com.rota.facil.prefectures.business.helpers.FetchPrefectureApplicationByIdHelper;
 import com.rota.facil.prefectures.domain.intermodule.ports.files.UploadPrefectureApplicationDocsPort;
+import com.rota.facil.prefectures.persistence.entitites.PrefectureApplicationEntity;
 import lombok.RequiredArgsConstructor;
+import jakarta.persistence.EntityManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @UseCase
 @RequiredArgsConstructor
 public class UploadPrefectureApplicationDocsAdapter implements UploadPrefectureApplicationDocsPort {
     private final PrefectureApplicationDocumentsRepository prefectureApplicationDocumentsRepository;
+    private final FetchPrefectureApplicationByIdHelper fetchPrefectureApplicationByIdHelper;
     private final FileStorage fileStorage;
+    private final EntityManager entityManager;
 
     @Override
-    public void execute(List<MultipartFile> files) {
+    public void execute(UUID applicationId, List<MultipartFile> files) {
+        PrefectureApplicationEntity prefectureApplication = this.fetchPrefectureApplicationByIdHelper.execute(applicationId);
+
         List<PrefectureApplicationDocumentsEntity> prefectureApplicationDocuments = files
                 .stream()
                 .map(
@@ -29,7 +37,7 @@ public class UploadPrefectureApplicationDocsAdapter implements UploadPrefectureA
                                     .originalFilename(file.getOriginalFilename())
                                     .fileSizeBytes(file.getSize())
                                     .mimeType(file.getContentType())
-                                    .fileCategory(FileCategory.PREFECTURE_APPLICATION_DOCUMENT)
+                                    .prefectureApplication(prefectureApplication)
                                     .build();
                             prefectureApplicationDocument.generateObjectKey();
                             return prefectureApplicationDocument;

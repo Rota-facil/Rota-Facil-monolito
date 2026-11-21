@@ -8,6 +8,7 @@ import com.rota.facil.prefectures.http.dto.response.prefecture.application.Creat
 import com.rota.facil.prefectures.http.dto.response.prefecture.application.PrefectureApplicationResponse;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -30,7 +31,7 @@ public class PrefectureApplicationController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<CreatePrefectureApplicationResponse> create(
-            @RequestBody CreatePrefectureApplicationRequest request,
+            @Valid @RequestPart("request") CreatePrefectureApplicationRequest request,
             @RequestPart(value = "files") List<MultipartFile> files
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.createPrefectureApplicationUseCase.execute(request, files));

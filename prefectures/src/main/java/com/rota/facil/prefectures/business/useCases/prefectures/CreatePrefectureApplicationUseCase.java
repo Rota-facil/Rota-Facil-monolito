@@ -25,7 +25,7 @@ public class CreatePrefectureApplicationUseCase {
         PrefectureApplicationEntity preSaved = this.prefectureApplicationMapper.map(request);
         PrefectureApplicationEntity saved = this.prefectureApplicationRepository.save(preSaved);
 
-        this.uploadPrefectureApplicationDocsPort.execute(files);
+        this.uploadPrefectureApplicationDocsPort.execute(saved.getId(), files);
 
         return this.prefectureApplicationMapper.mapCreate(saved);
     }
