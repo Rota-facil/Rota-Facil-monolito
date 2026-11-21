@@ -5,6 +5,7 @@ import com.rota.facil.files.http.dto.response.FileResponse;
 import com.rota.facil.files.http.dto.response.users.FileUsersResponse;
 import com.rota.facil.files.persistence.entities.FileWithValidationEntity;
 import com.rota.facil.files.persistence.entities.FileEntity;
+import com.rota.facil.files.persistence.entities.PrefectureApplicationDocumentsEntity;
 import com.rota.facil.files.storage.FileStorage;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -42,6 +43,16 @@ public class FileMapper {
                 this.fileStorage.createTemporaryUrl(entity.getObjectKey()),
                 entity.getFileCategory(),
                 entity.getValidationStatus(),
+                entity.getCreatedAt()
+        );
+    }
+
+    public FileResponse map(PrefectureApplicationDocumentsEntity entity) {
+        return new FileResponse(
+                entity.getId(),
+                entity.getOriginalFilename(),
+                this.fileStorage.createTemporaryUrl(entity.getObjectKey()),
+                entity.getFileCategory(),
                 entity.getCreatedAt()
         );
     }
