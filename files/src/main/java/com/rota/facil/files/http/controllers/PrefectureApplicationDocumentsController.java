@@ -14,7 +14,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
-@RequestMapping("/prefecture-applications/documents")
+@RequestMapping("/files/prefecture-applications/documents")
 @RequiredArgsConstructor
 public class PrefectureApplicationDocumentsController {
     private final ListPrefectureApplicationDocumentsUseCase listPrefectureApplicationDocumentsUseCase;

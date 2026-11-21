@@ -15,7 +15,8 @@ import java.util.UUID;
 public interface PrefectureApplicationDocumentsRepository extends JpaRepository<PrefectureApplicationDocumentsEntity, UUID> {
     @Query("""
         SELECT pad_ FROM PrefectureApplicationDocumentsEntity pad_
-        WHERE pad_.id = :applicationId
+        INNER JOIN pad_.prefectureApplication pa
+        WHERE pa.id = :applicationId
     """)
     List<PrefectureApplicationDocumentsEntity> findAllByPrefectureApplicationId(@Param(value = "applicationId") UUID applicationId);
 }
