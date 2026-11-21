@@ -1,6 +1,6 @@
 package com.rota.facil.prefectures.persistence.entitites;
 
-import com.rota.facil.prefectures.domain.Region;
+import com.rota.facil.prefectures.domain.enums.Region;
 import com.rota.facil.prefectures.domain.UpdatePrefectureData;
 import jakarta.persistence.*;
 import lombok.*;

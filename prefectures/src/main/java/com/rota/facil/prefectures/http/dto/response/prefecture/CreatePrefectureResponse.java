@@ -1,6 +1,6 @@
 package com.rota.facil.prefectures.http.dto.response.prefecture;
 
-import com.rota.facil.prefectures.domain.Region;
+import com.rota.facil.prefectures.domain.enums.Region;
 
 import java.util.UUID;
 

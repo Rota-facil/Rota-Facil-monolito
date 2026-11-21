@@ -1,7 +1,7 @@
 package com.rota.facil.prefectures.http.dto.response.prefecture.application;
 
-import com.rota.facil.prefectures.domain.BrazilianState;
-import com.rota.facil.prefectures.domain.PrefectureValidationStatus;
+import com.rota.facil.prefectures.domain.enums.BrazilianState;
+import com.rota.facil.prefectures.domain.enums.PrefectureValidationStatus;
 
 import java.time.LocalDateTime;
 import java.util.UUID;

@@ -1,10 +1,13 @@
 package com.rota.facil.files.storage;
 
+import com.rota.facil.files.persistence.entities.PrefectureApplicationDocumentsEntity;
 import io.minio.*;
 import io.minio.http.Method;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 @Component

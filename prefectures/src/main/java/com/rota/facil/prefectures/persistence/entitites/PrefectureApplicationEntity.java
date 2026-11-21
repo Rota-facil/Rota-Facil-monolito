@@ -1,7 +1,7 @@
 package com.rota.facil.prefectures.persistence.entitites;
 
-import com.rota.facil.prefectures.domain.BrazilianState;
-import com.rota.facil.prefectures.domain.PrefectureValidationStatus;
+import com.rota.facil.prefectures.domain.enums.BrazilianState;
+import com.rota.facil.prefectures.domain.enums.PrefectureValidationStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;

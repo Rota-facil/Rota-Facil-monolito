@@ -1,6 +1,6 @@
 package com.rota.facil.prefectures.http.dto.request.prefecture.application;
 
-import com.rota.facil.prefectures.domain.BrazilianState;
+import com.rota.facil.prefectures.domain.enums.BrazilianState;
 
 public record CreatePrefectureApplicationRequest(
         String name,

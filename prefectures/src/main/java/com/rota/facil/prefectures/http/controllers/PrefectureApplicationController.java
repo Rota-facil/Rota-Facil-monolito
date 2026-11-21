@@ -12,9 +12,12 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
 import java.util.UUID;
 
 @RestController
@@ -25,11 +28,12 @@ public class PrefectureApplicationController {
     private final FetchPrefectureApplicationByPublicAccessTokenUseCase fetchPrefectureApplicationByPublicAccessTokenUseCase;
     private final ListPrefecturesApplicationsUseCase listPrefecturesApplicationsUseCase;
 
-    @PostMapping
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<CreatePrefectureApplicationResponse> create(
-            @RequestBody CreatePrefectureApplicationRequest request
+            @RequestBody CreatePrefectureApplicationRequest request,
+            @RequestPart(value = "files") List<MultipartFile> files
     ) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(this.createPrefectureApplicationUseCase.execute(request));
+        return ResponseEntity.status(HttpStatus.CREATED).body(this.createPrefectureApplicationUseCase.execute(request, files));
     }
 
     @GetMapping

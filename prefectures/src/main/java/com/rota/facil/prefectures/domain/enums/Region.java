@@ -1,4 +1,4 @@
-package com.rota.facil.prefectures.domain;
+package com.rota.facil.prefectures.domain.enums;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
