@@ -2,10 +2,15 @@ package com.rota.facil.prefectures.http.controllers;
 
 import com.rota.facil.prefectures.business.useCases.prefectures.CreatePrefectureApplicationUseCase;
 import com.rota.facil.prefectures.business.useCases.prefectures.FetchPrefectureApplicationByPublicAccessTokenUseCase;
+import com.rota.facil.prefectures.business.useCases.prefectures.ListPrefecturesApplicationsUseCase;
 import com.rota.facil.prefectures.http.dto.request.prefecture.application.CreatePrefectureApplicationRequest;
 import com.rota.facil.prefectures.http.dto.response.prefecture.application.CreatePrefectureApplicationResponse;
 import com.rota.facil.prefectures.http.dto.response.prefecture.application.PrefectureApplicationResponse;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -18,6 +23,7 @@ import java.util.UUID;
 public class PrefectureApplicationController {
     private final CreatePrefectureApplicationUseCase createPrefectureApplicationUseCase;
     private final FetchPrefectureApplicationByPublicAccessTokenUseCase fetchPrefectureApplicationByPublicAccessTokenUseCase;
+    private final ListPrefecturesApplicationsUseCase listPrefecturesApplicationsUseCase;
 
     @PostMapping
     public ResponseEntity<CreatePrefectureApplicationResponse> create(
@@ -30,6 +36,13 @@ public class PrefectureApplicationController {
     public ResponseEntity<PrefectureApplicationResponse> fetchByAccessToken(
             @RequestParam(name = "public_access_token") UUID publicAccessToken
     ) {
-        return ResponseEntity.ok(fetchPrefectureApplicationByPublicAccessTokenUseCase.execute(publicAccessToken));
+        return ResponseEntity.ok(this.fetchPrefectureApplicationByPublicAccessTokenUseCase.execute(publicAccessToken));
+    }
+
+    @GetMapping("/list")
+    public ResponseEntity<Page<PrefectureApplicationResponse>> list(
+            @ParameterObject @PageableDefault Pageable pageable
+    ) {
+        return ResponseEntity.ok(this.listPrefecturesApplicationsUseCase.execute(pageable));
     }
 }

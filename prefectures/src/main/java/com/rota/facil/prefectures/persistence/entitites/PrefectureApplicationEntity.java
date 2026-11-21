@@ -38,6 +38,8 @@ public class PrefectureApplicationEntity {
     @Column(name = "institutional_phone")
     private String institutionalPhone;
 
+    private String cnpj;
+
     @Column(name = "responsible_name")
     private String responsibleName;
 
@@ -53,9 +55,6 @@ public class PrefectureApplicationEntity {
     @Builder.Default
     @Enumerated(EnumType.STRING)
     private PrefectureValidationStatus status = PrefectureValidationStatus.ANALYSIS;
-
-    @Column(name = "privacy_accepted_at")
-    private LocalDateTime privacyAcceptedAt;
 
     @Builder.Default
     @Column(name = "public_access_token")

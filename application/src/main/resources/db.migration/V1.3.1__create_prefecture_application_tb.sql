@@ -15,8 +15,7 @@ CREATE TABLE prefecture_applications_tb (
     responsible_cpf VARCHAR(14),
 
     status VARCHAR(40) NOT NULL,
-    privacy_accepted_at TIMESTAMP NOT NULL,
-    public_access_token VARCHAR(255) NOT NULL UNIQUE,
+    public_access_token UUID NOT NULL UNIQUE,
 
     rejection_reason TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,

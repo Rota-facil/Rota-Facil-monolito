@@ -19,7 +19,6 @@ public record PrefectureApplicationResponse(
         String responsiblePhone,
         String responsibleCpf,
         PrefectureValidationStatus status,
-        LocalDateTime privacyAcceptedAt,
         String rejectionReason,
         String reviewedId,
         LocalDateTime reviewedAt,
