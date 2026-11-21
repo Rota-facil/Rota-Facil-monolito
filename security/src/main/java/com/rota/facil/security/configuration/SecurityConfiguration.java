@@ -60,6 +60,7 @@ public class SecurityConfiguration {
                             .requestMatchers("/swagger-ui.html").permitAll()
                             .requestMatchers(HttpMethod.POST, "/prefecture-applications").permitAll()
                             .requestMatchers(HttpMethod.GET, "/prefecture-applications").permitAll()
+                            .requestMatchers("/prefecture-applications/list").hasRole("SUPERUSER")
                             .requestMatchers(HttpMethod.OPTIONS).permitAll()
                             .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                             .requestMatchers("/auth/login", "/auth/register", "/auth/complete/google").permitAll()
