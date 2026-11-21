@@ -53,6 +53,7 @@ public class UserEntity {
     @Enumerated(EnumType.STRING)
     private Role role;
 
+    @Builder.Default
     @Enumerated(EnumType.STRING)
     private UserStatus status = UserStatus.AVAILABLE;
 
