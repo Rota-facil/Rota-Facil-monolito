@@ -58,6 +58,7 @@ public class SecurityConfiguration {
                             .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/webjars/**", "/*/v3/api-docs").permitAll()
                             .requestMatchers("/*/v3/api-docs/**", "/*/swagger-ui/**", "/*/swagger-ui.html", "/oauth2/**").permitAll()
                             .requestMatchers("/swagger-ui.html").permitAll()
+                            .requestMatchers(HttpMethod.POST, "/prefecture-applications").permitAll()
                             .requestMatchers(HttpMethod.OPTIONS).permitAll()
                             .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                             .requestMatchers("/auth/login", "/auth/register", "/auth/complete/google").permitAll()

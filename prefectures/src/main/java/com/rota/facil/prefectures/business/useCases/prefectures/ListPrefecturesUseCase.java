@@ -1,7 +1,7 @@
 package com.rota.facil.prefectures.business.useCases.prefectures;
 
 import com.rota.facil.prefectures.http.dto.response.prefecture.PrefectureResponse;
-import com.rota.facil.prefectures.http.mappers.PrefectureMapper;
+import com.rota.facil.prefectures.persistence.mappers.PrefectureMapper;
 import com.rota.facil.prefectures.persistence.repositories.PrefectureRepository;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;

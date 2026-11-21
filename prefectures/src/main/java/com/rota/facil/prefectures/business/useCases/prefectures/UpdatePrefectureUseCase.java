@@ -4,7 +4,7 @@ import com.rota.facil.prefectures.business.helpers.FetchPrefectureByIdHelper;
 import com.rota.facil.prefectures.domain.UpdatePrefectureData;
 import com.rota.facil.prefectures.http.dto.request.prefecture.UpdatePrefectureRequest;
 import com.rota.facil.prefectures.http.dto.response.prefecture.PrefectureResponse;
-import com.rota.facil.prefectures.http.mappers.PrefectureMapper;
+import com.rota.facil.prefectures.persistence.mappers.PrefectureMapper;
 import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
 import com.rota.facil.prefectures.persistence.repositories.PrefectureRepository;
 import lombok.RequiredArgsConstructor;

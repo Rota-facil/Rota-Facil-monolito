@@ -1,4 +1,4 @@
-package com.rota.facil.files.domain.enums;
+package com.rota.facil.prefectures.domain;
 
 public enum PrefectureValidationStatus {
     APPROVED,

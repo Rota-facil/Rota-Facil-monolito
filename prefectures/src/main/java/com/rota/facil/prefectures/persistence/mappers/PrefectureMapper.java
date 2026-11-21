@@ -1,4 +1,4 @@
-package com.rota.facil.prefectures.http.mappers;
+package com.rota.facil.prefectures.persistence.mappers;
 
 import com.rota.facil.prefectures.domain.UpdatePrefectureData;
 import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
