@@ -13,6 +13,7 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -32,6 +33,8 @@ public class ProcessBoardPointArrivalHelper {
     private final CalculateDelayHelper calculateDelayHelper;
     private final TripUserRepository tripUserRepository;
     private final VehicleRepository vehicleRepository;
+    private final TripNotificationEventFactory tripNotificationEventFactory;
+    private final ApplicationEventPublisher eventPublisher;
 
     public void execute(TripEntity trip, BoardPointEntity boardPoint, LocalDateTime arrivalDate) {
         var route = trip.getRoute();
@@ -91,6 +94,7 @@ public class ProcessBoardPointArrivalHelper {
 
             trip.getVehicle().moveToOutOperation();
             this.vehicleRepository.save(trip.getVehicle());
+            this.eventPublisher.publishEvent(this.tripNotificationEventFactory.finished(trip));
         }
 
         tripRepository.save(trip);
