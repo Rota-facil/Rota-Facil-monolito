@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public record CreateDefaultAdminUserEvent(
         UUID prefectureId,
+        String prefectureName,
         String name,
         String email,
         String cpf,

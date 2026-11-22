@@ -23,8 +23,11 @@ public class CreatePrefectureHelper {
 
         PrefectureEntity saved = prefectureRepository.save(prefecture);
 
-        System.out.println("A senha é " + request.prefectureUser().password());
-        eventPublisher.publishEvent(this.prefectureUserEventMapper.map(request.prefectureUser(), prefecture.getId()));
+        eventPublisher.publishEvent(this.prefectureUserEventMapper.map(
+                request.prefectureUser(),
+                prefecture.getId(),
+                prefecture.getName()
+        ));
 
         return saved;
     }

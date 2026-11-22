@@ -10,5 +10,6 @@ import java.util.UUID;
 @Mapper(componentModel = "spring")
 public interface PrefectureUserEventMapper {
     @Mapping(target = "prefectureId", source = "prefectureId")
-    CreateDefaultAdminUserEvent map(PrefectureUserRequest request, UUID prefectureId);
+    @Mapping(target = "prefectureName", source = "prefectureName")
+    CreateDefaultAdminUserEvent map(PrefectureUserRequest request, UUID prefectureId, String prefectureName);
 }
