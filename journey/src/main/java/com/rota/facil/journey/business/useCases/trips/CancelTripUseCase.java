@@ -1,5 +1,6 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.journey.business.helpers.trips.TripNotificationEventFactory;
 import com.rota.facil.journey.domain.Delay;
 import com.rota.facil.journey.domain.Progress;
 import com.rota.facil.journey.http.exceptions.TripAlreadyCancelledException;
@@ -13,6 +14,7 @@ import com.rota.facil.journey.persistence.repositories.TripRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -23,6 +25,8 @@ import java.util.UUID;
 public class CancelTripUseCase {
     private final TripRepository tripRepository;
     private final TripMapper tripMapper;
+    private final TripNotificationEventFactory tripNotificationEventFactory;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public TripResponse execute(UserEntity currentUser, UUID tripId, CancelTripRequest request) {
@@ -48,6 +52,8 @@ public class CancelTripUseCase {
         trip.getVehicle().setStatus(com.rota.facil.vehicles.domain.VehicleStatus.OUT_OF_OPERATION);
         currentUser.moveToAvailable();
 
-        return tripMapper.map(tripRepository.save(trip));
+        TripEntity savedTrip = tripRepository.save(trip);
+        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.cancelled(savedTrip));
+        return tripMapper.map(savedTrip);
     }
 }
