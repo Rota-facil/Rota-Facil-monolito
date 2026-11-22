@@ -2,7 +2,7 @@ package com.rota.facil.journey.spring.events;
 
 import com.rota.facil.journey.persistence.repositories.RouteRepository;
 import com.rota.facil.journey.persistence.repositories.TripRepository;
-import com.rota.facil.prefectures.spring.events.dto.PrefectureDeactivatedEvent;
+import com.rota.facil.messaging.events.internal.PrefectureDeactivatedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;

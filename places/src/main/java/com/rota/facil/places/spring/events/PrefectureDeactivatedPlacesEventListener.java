@@ -2,7 +2,7 @@ package com.rota.facil.places.spring.events;
 
 import com.rota.facil.places.persistence.repositories.BoardPointRepository;
 import com.rota.facil.places.persistence.repositories.InstitutionRepository;
-import com.rota.facil.prefectures.spring.events.dto.PrefectureDeactivatedEvent;
+import com.rota.facil.messaging.events.internal.PrefectureDeactivatedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;

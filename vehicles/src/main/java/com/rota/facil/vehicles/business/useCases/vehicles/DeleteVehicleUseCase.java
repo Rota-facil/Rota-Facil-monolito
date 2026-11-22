@@ -4,7 +4,7 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.vehicles.business.helpers.FindAnyVehicleByIdHelper;
 import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
-import com.rota.facil.vehicles.spring.events.dto.VehicleDeletedEvent;
+import com.rota.facil.messaging.events.internal.VehicleDeletedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import com.rota.facil.annotations.UseCase;

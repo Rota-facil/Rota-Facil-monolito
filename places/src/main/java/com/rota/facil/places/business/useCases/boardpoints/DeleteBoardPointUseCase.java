@@ -3,7 +3,7 @@ package com.rota.facil.places.business.useCases.boardpoints;
 import com.rota.facil.places.business.helpers.boardpoints.FindBoardPointByIdHelper;
 import com.rota.facil.places.persistence.entitites.BoardPointEntity;
 import com.rota.facil.places.persistence.repositories.BoardPointRepository;
-import com.rota.facil.places.spring.events.dto.ValidateBoardPointDeactivationEvent;
+import com.rota.facil.messaging.events.internal.ValidateBoardPointDeactivationEvent;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

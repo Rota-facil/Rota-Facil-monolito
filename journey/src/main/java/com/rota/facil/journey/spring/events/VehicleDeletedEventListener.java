@@ -1,7 +1,7 @@
 package com.rota.facil.journey.spring.events;
 
 import com.rota.facil.journey.persistence.repositories.RouteRecurringRepository;
-import com.rota.facil.vehicles.spring.events.dto.VehicleDeletedEvent;
+import com.rota.facil.messaging.events.internal.VehicleDeletedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;

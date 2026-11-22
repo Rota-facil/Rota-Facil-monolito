@@ -2,7 +2,7 @@ package com.rota.facil.journey.spring.events;
 
 import com.rota.facil.journey.http.exceptions.InstitutionInActiveTripException;
 import com.rota.facil.journey.persistence.repositories.TripRepository;
-import com.rota.facil.places.spring.events.dto.ValidateInstitutionDeactivationEvent;
+import com.rota.facil.messaging.events.internal.ValidateInstitutionDeactivationEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;

@@ -3,7 +3,7 @@ package com.rota.facil.prefectures.business.useCases.prefectures;
 import com.rota.facil.prefectures.business.helpers.FetchPrefectureByIdHelper;
 import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
 import com.rota.facil.prefectures.persistence.repositories.PrefectureRepository;
-import com.rota.facil.prefectures.spring.events.dto.PrefectureDeactivatedEvent;
+import com.rota.facil.messaging.events.internal.PrefectureDeactivatedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import com.rota.facil.annotations.UseCase;

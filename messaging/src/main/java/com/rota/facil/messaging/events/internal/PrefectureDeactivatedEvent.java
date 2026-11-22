@@ -1,4 +1,4 @@
-package com.rota.facil.prefectures.spring.events.dto;
+package com.rota.facil.messaging.events.internal;
 
 import java.util.UUID;
 

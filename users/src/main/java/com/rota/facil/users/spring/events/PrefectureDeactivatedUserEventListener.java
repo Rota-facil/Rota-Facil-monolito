@@ -1,6 +1,6 @@
 package com.rota.facil.users.spring.events;
 
-import com.rota.facil.prefectures.spring.events.dto.PrefectureDeactivatedEvent;
+import com.rota.facil.messaging.events.internal.PrefectureDeactivatedEvent;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.event.EventListener;

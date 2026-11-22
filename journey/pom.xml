@@ -21,6 +21,12 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>com.rota.facil</groupId>
+            <artifactId>messaging</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
                 <dependency>
             <groupId>com.rota.facil</groupId>
             <artifactId>annotations</artifactId>

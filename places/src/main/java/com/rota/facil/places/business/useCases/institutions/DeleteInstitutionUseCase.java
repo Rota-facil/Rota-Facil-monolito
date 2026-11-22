@@ -3,7 +3,7 @@ package com.rota.facil.places.business.useCases.institutions;
 import com.rota.facil.places.business.helpers.institutions.FindInstitutionByIdHelper;
 import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.places.persistence.repositories.InstitutionRepository;
-import com.rota.facil.places.spring.events.dto.ValidateInstitutionDeactivationEvent;
+import com.rota.facil.messaging.events.internal.ValidateInstitutionDeactivationEvent;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;

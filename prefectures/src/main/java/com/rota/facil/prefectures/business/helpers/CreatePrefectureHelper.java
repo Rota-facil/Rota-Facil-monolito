@@ -1,0 +1,31 @@
+package com.rota.facil.prefectures.business.helpers;
+
+import com.rota.facil.prefectures.http.dto.request.prefecture.CreatePrefectureRequest;
+import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
+import com.rota.facil.prefectures.persistence.mappers.PrefectureMapper;
+import com.rota.facil.prefectures.persistence.repositories.PrefectureRepository;
+import com.rota.facil.prefectures.spring.events.mappers.PrefectureUserEventMapper;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+@Component
+@RequiredArgsConstructor
+public class CreatePrefectureHelper {
+    private final ApplicationEventPublisher eventPublisher;
+    private final PrefectureMapper prefectureMapper;
+    private final PrefectureUserEventMapper prefectureUserEventMapper;
+    private final PrefectureRepository prefectureRepository;
+
+    public PrefectureEntity execute(CreatePrefectureRequest request) {
+        PrefectureEntity prefecture = prefectureMapper.map(request);
+
+        PrefectureEntity saved = prefectureRepository.save(prefecture);
+
+        System.out.println("A senha é " + request.prefectureUser().password());
+        eventPublisher.publishEvent(this.prefectureUserEventMapper.map(request.prefectureUser(), prefecture.getId()));
+
+        return saved;
+    }
+}
