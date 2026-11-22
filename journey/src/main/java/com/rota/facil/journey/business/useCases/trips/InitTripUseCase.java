@@ -4,6 +4,7 @@ import com.rota.facil.journey.business.helpers.trips.CalculateDelayHelper;
 import com.rota.facil.journey.business.helpers.trips.FindTripByIdAndPrefectureHelper;
 import com.rota.facil.journey.business.helpers.trips.RegisterIgnoredBoardPointsHelper;
 import com.rota.facil.journey.business.helpers.trips.RegisterIgnoredInstitutionsHelper;
+import com.rota.facil.journey.business.helpers.trips.TripNotificationEventFactory;
 import com.rota.facil.journey.domain.Delay;
 import com.rota.facil.journey.domain.Progress;
 import com.rota.facil.journey.domain.TripOrientation;
@@ -18,6 +19,7 @@ import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
@@ -35,6 +37,8 @@ public class InitTripUseCase {
     private final TripRepository tripRepository;
     private final VehicleRepository vehicleRepository;
     private final TripMapper tripMapper;
+    private final TripNotificationEventFactory tripNotificationEventFactory;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public TripResponse execute(UserEntity currentUser, UUID tripId) {
@@ -56,7 +60,9 @@ public class InitTripUseCase {
 
         this.vehicleRepository.save(trip.getVehicle());
         this.userRepository.save(currentUser);
-        return tripMapper.map(tripRepository.save(trip));
+        TripEntity savedTrip = tripRepository.save(trip);
+        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.started(savedTrip));
+        return tripMapper.map(savedTrip);
     }
 
 }

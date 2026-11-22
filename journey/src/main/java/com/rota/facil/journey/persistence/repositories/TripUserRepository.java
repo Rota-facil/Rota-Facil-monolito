@@ -19,6 +19,8 @@ import java.util.UUID;
 public interface TripUserRepository extends JpaRepository<TripUserEntity, UUID> {
     boolean existsByTripId(UUID tripId);
 
+    List<TripUserEntity> findAllByTripId(UUID tripId);
+
     @Query(value = """
         SELECT tu.* FROM trips_users_tb tu
         INNER JOIN trips_tb t USING(trip_id)
