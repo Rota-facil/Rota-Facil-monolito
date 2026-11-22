@@ -109,7 +109,7 @@ A regra de negócio não fica concentrada em um `Service` gigante. Cada operaç�
 | `journey` | Operação do transporte | Rotas, viagens, recorrência, check-in, localização, status, lotação, métricas e mapa de calor |
 | `interactions` | Avaliações | Feedback entre estudantes e motoristas |
 | `files` | Arquivos | Fotos, documentos, CNH, comprovante de matrícula e mapas de calor |
-| `notification` | Reservado para notificações | O módulo existe no reactor Maven, mas não possui código-fonte em `src/main` atualmente |
+| `notification` | Notificações por e-mail | Templates Thymeleaf, envio SMTP assíncrono e listeners para contas, prefeituras e viagens |
 | `client-http` | Clientes externos | Cliente HTTP tipado para o serviço de inteligência |
 | `annotations` | Infraestrutura compartilhada | Anotação `@UseCase`, usada para registrar casos de uso como componentes Spring |
 
@@ -488,7 +488,7 @@ Esses eventos são síncronos no processo atual, salvo mudança explícita de im
 
 Esta seção descreve o estado observado no código, não necessariamente bugs já corrigidos.
 
-1. **Módulo de notificações vazio:** `notification` está declarado no reactor e é dependência de `application`, mas não há implementação de notificações em `src/main` atualmente.
+1. **Notificações por e-mail:** o módulo `notification` envia e-mails HTML exclusivamente por SMTP usando MailHog no ambiente local. O `docker-compose.yaml` deste monólito expõe o SMTP em `localhost:1025` e a interface web em `http://localhost:8025`. Os listeners tratam criação de conta sem expor credenciais, criação de administrador e motorista pela prefeitura com credenciais temporárias, avaliação de candidaturas de prefeitura, avaliação de CNH/matrícula escolar, início/cancelamento/finalização de viagens e incentivo às avaliações entre alunos e motorista. Os templates ficam em `notification/src/main/resources/templates/email` e usam a logo em `notification/src/main/resources/static/logo/rota-facil.jpeg`. As propriedades podem ser substituídas por `MAIL_HOST`, `MAIL_PORT`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` e `MAIL_FROM`.
 2. **Docker Compose apenas de infraestrutura:** a aplicação Java não possui serviço no `docker-compose.yaml`; é necessário executá-la pelo Maven/IDE ou criar uma imagem/serviço adicional.
 3. **Contrato de atualização de rota:** `UpdateRouteRequest` marca instituições e pontos como `@NotNull`, mas o controller não usa `@Valid` e `UpdateRouteUseCase` trata `null` como lista vazia. Isso permite limpar associações, mas o contrato deve ser padronizado.
 4. **Identificador das associações de rota:** os responses de rota atuais mapeiam o ID da entidade de associação (`InstitutionRouteEntity`/`BoardPointRouteEntity`), enquanto o request de atualização usa o ID da instituição/ponto. Clientes precisam resolver essa diferença ou o response deve expor explicitamente os dois IDs.
