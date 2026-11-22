@@ -37,8 +37,8 @@ public class MinioFileStorage implements FileStorage {
     @Override
     public String createTemporaryUrl(String objectKey) {
         try {
-            return publicMinioClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
-                    .bucket(properties.bucketName()).object(objectKey).method(Method.GET)
+            return this.publicMinioClient.getPresignedObjectUrl(GetPresignedObjectUrlArgs.builder()
+                    .bucket(this.properties.bucketName()).object(objectKey).method(Method.GET)
                     .expiry(2, TimeUnit.DAYS).build());
         } catch (Exception exception) {
             throw new IllegalStateException("Não foi possível gerar a URL do arquivo", exception);
