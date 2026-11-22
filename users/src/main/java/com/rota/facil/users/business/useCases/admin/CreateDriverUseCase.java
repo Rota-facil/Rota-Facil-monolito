@@ -1,6 +1,7 @@
 package com.rota.facil.users.business.useCases.admin;
 
 import com.rota.facil.annotations.UseCase;
+import com.rota.facil.messaging.events.internal.DriverCreatedEvent;
 import com.rota.facil.prefectures.business.helpers.FetchPrefectureByIdHelper;
 import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
 import com.rota.facil.users.business.helpers.users.ValidateCpfHelper;
@@ -12,7 +13,11 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.mappers.UserMapper;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.UUID;
 
 @UseCase
 @RequiredArgsConstructor
@@ -23,7 +28,9 @@ public class CreateDriverUseCase {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
+    @Transactional
     public UserResponse execute(UserEntity currentUser, CreateDriverRequest createDriver) {
         this.validateEmailHelper.execute(createDriver.email());
         this.validateCpfHelper.execute(createDriver.cpf());
@@ -32,10 +39,20 @@ public class CreateDriverUseCase {
 
         UserEntity driverEntity = this.userMapper.map(createDriver);
 
-        driverEntity.setPassword(passwordEncoder.encode(createDriver.password()));
+        String driverPassword = "trocar_senha_" + UUID.randomUUID().toString().substring(0, 10);
+        driverEntity.setPassword(passwordEncoder.encode(driverPassword));
         driverEntity.setRole(Role.DRIVER);
         driverEntity.setPrefecture(prefectureFound);
 
-        return this.userMapper.map(this.userRepository.save(driverEntity));
+        UserEntity savedDriver = this.userRepository.save(driverEntity);
+
+        this.eventPublisher.publishEvent(new DriverCreatedEvent(
+                savedDriver.getName(),
+                savedDriver.getEmail(),
+                driverPassword,
+                prefectureFound.getName()
+        ));
+
+        return this.userMapper.map(savedDriver);
     }
 }
