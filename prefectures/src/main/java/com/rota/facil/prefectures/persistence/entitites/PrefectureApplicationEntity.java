@@ -2,6 +2,7 @@ package com.rota.facil.prefectures.persistence.entitites;
 
 import com.rota.facil.prefectures.domain.enums.BrazilianState;
 import com.rota.facil.prefectures.domain.enums.PrefectureValidationStatus;
+import com.rota.facil.prefectures.domain.enums.Region;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -40,6 +41,9 @@ public class PrefectureApplicationEntity {
 
     private String cnpj;
 
+    @Enumerated(EnumType.STRING)
+    private Region region;
+
     @Column(name = "responsible_name")
     private String responsibleName;
 
@@ -76,6 +80,11 @@ public class PrefectureApplicationEntity {
     @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
 
-    @Column(name = "reviewed_id")
-    private UUID reviewedId;
+    public boolean isRejected() {
+        return this.status.equals(PrefectureValidationStatus.REJECTED);
+    }
+
+    public boolean isApproved() {
+        return this.status.equals(PrefectureValidationStatus.APPROVED);
+    }
 }

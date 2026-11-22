@@ -1,0 +1,1 @@
+ALTER TABLE prefecture_applications_tb ADD COLUMN IF NOT EXISTS region VARCHAR(10) NOT NULL;

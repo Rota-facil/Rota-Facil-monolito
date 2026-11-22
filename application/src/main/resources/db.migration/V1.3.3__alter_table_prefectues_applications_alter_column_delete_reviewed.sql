@@ -1,0 +1,1 @@
+ALTER TABLE prefecture_applications_tb DROP COLUMN reviewed_id;

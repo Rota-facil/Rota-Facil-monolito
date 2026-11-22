@@ -1,10 +1,8 @@
 package com.rota.facil.prefectures.http.controllers;
 
-import com.rota.facil.prefectures.business.useCases.prefectures.CreatePrefectureApplicationUseCase;
-import com.rota.facil.prefectures.business.useCases.prefectures.FetchPrefectureApplicationByPublicAccessTokenUseCase;
-import com.rota.facil.prefectures.business.useCases.prefectures.FetchPrefectureApplicationByIdUseCase;
-import com.rota.facil.prefectures.business.useCases.prefectures.ListPrefecturesApplicationsUseCase;
+import com.rota.facil.prefectures.business.useCases.prefectures.*;
 import com.rota.facil.prefectures.http.dto.request.prefecture.application.CreatePrefectureApplicationRequest;
+import com.rota.facil.prefectures.http.dto.request.prefecture.application.EvaluatePrefectureApplicationRequest;
 import com.rota.facil.prefectures.http.dto.response.prefecture.application.CreatePrefectureApplicationResponse;
 import com.rota.facil.prefectures.http.dto.response.prefecture.application.PrefectureApplicationResponse;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +28,7 @@ public class PrefectureApplicationController {
     private final FetchPrefectureApplicationByPublicAccessTokenUseCase fetchPrefectureApplicationByPublicAccessTokenUseCase;
     private final FetchPrefectureApplicationByIdUseCase fetchPrefectureApplicationByIdUseCase;
     private final ListPrefecturesApplicationsUseCase listPrefecturesApplicationsUseCase;
+    private final EvaluatePrefectureApplicationUseCase evaluatePrefectureApplicationUseCase;
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<CreatePrefectureApplicationResponse> create(
@@ -37,6 +36,14 @@ public class PrefectureApplicationController {
             @RequestPart(value = "files") List<MultipartFile> files
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.createPrefectureApplicationUseCase.execute(request, files));
+    }
+
+    @PostMapping("/evaluate/{applicationId}")
+    public ResponseEntity<PrefectureApplicationResponse> evaluatePrefectureApplication(
+        @PathVariable UUID applicationId,
+        @RequestBody EvaluatePrefectureApplicationRequest request
+    ) {
+        return ResponseEntity.ok(this.evaluatePrefectureApplicationUseCase.execute(applicationId, request));
     }
 
     @GetMapping
