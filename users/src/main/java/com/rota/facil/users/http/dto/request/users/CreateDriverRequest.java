@@ -10,9 +10,6 @@ public record CreateDriverRequest(
         String email,
 
         @NotBlank(message = "Cpf é obrigatório")
-        String cpf,
-
-        @NotBlank(message = "Senha é obrigatório")
-        String password
+        String cpf
 ) {
 }
