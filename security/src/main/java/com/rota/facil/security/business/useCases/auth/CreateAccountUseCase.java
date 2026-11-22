@@ -10,7 +10,9 @@ import com.rota.facil.security.service.JWTService;
 import com.rota.facil.users.domain.Role;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
+import com.rota.facil.messaging.events.internal.UserCreatedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.rota.facil.annotations.UseCase;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +25,7 @@ public class CreateAccountUseCase {
     private final UserRepository userRepository;
     private final JWTService jwtService;
     private final PasswordEncoder passwordEncoder;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public TokenResponse execute(CreateAccountRequest request) {
@@ -40,6 +43,12 @@ public class CreateAccountUseCase {
                 .build();
 
         UserEntity userCreated = this.userRepository.save(newUser);
+
+        this.eventPublisher.publishEvent(new UserCreatedEvent(
+                userCreated.getName(),
+                userCreated.getEmail(),
+                prefecture.getName()
+        ));
 
         UserTokenEntity generatedToken = this.jwtService.generateTokenForNewUser(userCreated);
 
