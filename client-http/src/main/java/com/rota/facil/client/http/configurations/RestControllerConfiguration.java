@@ -1,6 +1,7 @@
 package com.rota.facil.client.http.configurations;
 
 import com.rota.facil.client.http.controllers.IntelligenceHttpClient;
+import com.rota.facil.client.http.controllers.OSRMHttpClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -42,6 +43,30 @@ public class RestControllerConfiguration {
                 .build();
 
         return proxyFactory.createClient(IntelligenceHttpClient.class);
+    }
+
+    @Bean
+    public OSRMHttpClient osrmHttpClient(RestClient.Builder restClientBuilder, ObjectMapper objectMapper) {
+        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
+        requestFactory.setConnectTimeout(10 * 1000);
+        requestFactory.setReadTimeout(660 * 1000);
+
+        RestClient restClient = restClientBuilder
+                .requestFactory(requestFactory)
+                .defaultHeader("Content-Type", "application/json")
+                .defaultStatusHandler(status -> status.is4xxClientError(), (request, response) -> {
+                    String body = StreamUtils.copyToString(response.getBody(), StandardCharsets.UTF_8);
+                    String message = extractErrorMessage(body, objectMapper);
+                    int statusCode = response.getStatusCode().value();
+                    throw new RuntimeException(message);
+                })
+                .build();
+
+        HttpServiceProxyFactory proxyFactory =HttpServiceProxyFactory
+                .builderFor(RestClientAdapter.create(restClient))
+                .build();
+
+        return proxyFactory.createClient(OSRMHttpClient.class);
     }
 
     private String extractErrorMessage(String body, ObjectMapper objectMapper) {

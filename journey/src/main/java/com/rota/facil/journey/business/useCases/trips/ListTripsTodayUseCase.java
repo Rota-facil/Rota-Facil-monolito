@@ -1,6 +1,8 @@
 package com.rota.facil.journey.business.useCases.trips;
 
 import com.rota.facil.annotations.UseCase;
+import com.rota.facil.client.http.controllers.OSRMHttpClient;
+import com.rota.facil.client.http.dto.response.osrm.DijkstraCoordinatesOSRMResponse;
 import com.rota.facil.journey.http.dto.response.trips.TripResponse;
 import com.rota.facil.journey.persistence.mappers.TripMapper;
 import com.rota.facil.journey.persistence.repositories.TripRepository;
@@ -14,6 +16,7 @@ import java.util.List;
 @UseCase
 @RequiredArgsConstructor
 public class ListTripsTodayUseCase {
+    private final OSRMHttpClient osrmHttpClient;
     private final TripRepository tripRepository;
     private final TripMapper tripMapper;
 

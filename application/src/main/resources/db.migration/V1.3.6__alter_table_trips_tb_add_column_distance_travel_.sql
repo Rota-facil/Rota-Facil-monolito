@@ -1,0 +1,3 @@
+ALTER TABLE trips_tb ADD COLUMN IF NOT EXISTS distance_travel FLOAT DEFAULT 0.0;
+
+ALTER TABLE trips_tb ADD COLUMN IF NOT EXISTS way_point_sequence TEXT;

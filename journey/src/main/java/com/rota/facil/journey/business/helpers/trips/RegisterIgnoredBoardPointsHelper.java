@@ -22,10 +22,10 @@ public class RegisterIgnoredBoardPointsHelper {
     private final TripUserRepository tripUserRepository;
     private final RouteRepository routeRepository;
 
-    public void execute(TripEntity trip, TripOrientation orientation) {
+    public List<BoardPointEntity> execute(TripEntity trip, TripOrientation orientation) {
         List<BoardPointEntity> allRouteBoardPointsTobeVisited = this.routeRepository.findAllBoardPointsByRouteId(trip.getRoute().getId());
 
-        List<BoardPointEntity> boardPointsByCurrentOrientation =
+        List<BoardPointEntity> boardPointsTobeVisitByCurrentOrientation =
                 (orientation.equals(TripOrientation.GOING))
                 ? this.tripUserRepository.findAllBoardPointByTripIdOfStudentsGoing(trip.getId())
                 : this.tripUserRepository.findAllBoardPointByTripIdOfStudentsReturn(trip.getId());
@@ -33,10 +33,12 @@ public class RegisterIgnoredBoardPointsHelper {
 
         List<BoardPointEntity> ignoredBoardPointsByCurrentOrientation = allRouteBoardPointsTobeVisited.stream()
                         .filter(
-                                boardPoint -> !boardPointsByCurrentOrientation.contains(boardPoint)
+                                boardPoint -> !boardPointsTobeVisitByCurrentOrientation.contains(boardPoint)
                         )
                 .collect(Collectors.toCollection(ArrayList::new));
 
         trip.setIgnoredBoardPoints(ignoredBoardPointsByCurrentOrientation);
+
+        return boardPointsTobeVisitByCurrentOrientation;
     }
 }

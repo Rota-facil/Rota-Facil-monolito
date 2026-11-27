@@ -45,7 +45,11 @@ public class JoinInTripUseCase {
         if (request.return_() && (tripFound.getActualStatus().equals(Progress.RETURN_STARTED) || tripFound.getActualStatus().equals(Progress.RETURN_FINISHED)))
             throw new NotAllowedJoinTripException("Não é possível selecionara a volta pois a viagem já iniciou a volta");
 
-        long studentsToGoTrip = this.tripUserRepository.countStudentsToGoTrip(request.going(), request.return_()) + 1L;
+        long studentsToGoTrip = this.tripUserRepository.countStudentsToGoTrip(
+                tripId,
+                request.going(),
+                request.return_()
+        ) + 1L;
 
         if (studentsToGoTrip >= vehicle.getCapacity()) throw new MaxCapacityLimitedException();
 

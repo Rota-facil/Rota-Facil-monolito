@@ -1,5 +1,7 @@
 package com.rota.facil.journey.http.controllers;
 
+import com.rota.facil.journey.business.helpers.trips.GeneratePathTripBrutForceHelper;
+import com.rota.facil.journey.business.helpers.trips.GeneratePathTripNearestNeighborHelper;
 import com.rota.facil.journey.business.useCases.trips.ListTripsTodayUseCase;
 import com.rota.facil.journey.business.useCases.routes.ValidateCheckinUseCase;
 import com.rota.facil.journey.business.useCases.trips.*;
@@ -7,9 +9,7 @@ import com.rota.facil.journey.http.dto.request.routes.UserLocationCheakinRequest
 import com.rota.facil.journey.http.dto.request.trips.CreateTripRequest;
 import com.rota.facil.journey.http.dto.request.trips.CancelTripRequest;
 import com.rota.facil.journey.http.dto.request.trips.JoinInTripRequest;
-import com.rota.facil.journey.http.dto.response.trips.TripStudentsResponse;
-import com.rota.facil.journey.http.dto.response.trips.TripResponse;
-import com.rota.facil.journey.http.dto.response.trips.TripUserResponse;
+import com.rota.facil.journey.http.dto.response.trips.*;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +39,21 @@ public class TripController {
     private final ListStudentsOfTripUseCase listStudentsOfTripUseCase;
     private final DeactivateTripUseCase deactivateTripUseCase;
     private final ListTripsTodayUseCase listTripsTodayUseCase;
+    private final fetchTripWithDetailsUseCase fetchTripWithDetailsUseCase;
+    private final GeneratePathTripBrutForceHelper generatePathTripBrutForceHelper;
+    private final GeneratePathTripNearestNeighborHelper generatePathTripNearestNeighborHelper;
+
+    @PostMapping("/teste/forca")
+    public ResponseEntity<Void> forca() {
+//        this.generatePathTripBrutForceHelper.execute();
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/teste/vizinhos")
+    public ResponseEntity<Void> visinhos() {
+//        this.generatePathTripNearestNeighborHelper.execute();
+        return ResponseEntity.ok().build();
+    }
 
     @PostMapping
     public ResponseEntity<TripResponse> createTrip(
@@ -70,9 +85,10 @@ public class TripController {
     @PostMapping("/{tripId}/init")
     public ResponseEntity<TripResponse> initTrip(
             @PathVariable UUID tripId,
-            @AuthenticationPrincipal UserEntity currentUser
+            @AuthenticationPrincipal UserEntity currentUser,
+            @RequestBody VehicleCoordinateRequest request
     ) {
-        return ResponseEntity.ok(this.initTripUseCase.execute(currentUser, tripId));
+        return ResponseEntity.ok(this.initTripUseCase.execute(currentUser, tripId, request));
     }
 
     @PostMapping("/{tripId}/return")
@@ -103,6 +119,14 @@ public class TripController {
     @GetMapping("/my-today")
     public ResponseEntity<List<TripResponse>> myTripsToday(@AuthenticationPrincipal UserEntity currentUser) {
         return ResponseEntity.ok(this.listMyTripsTodayUseCase.execute(currentUser));
+    }
+
+    @GetMapping("/{tripId}")
+    public ResponseEntity<TripResponseWithDetailsResponse> fetch(
+            @AuthenticationPrincipal UserEntity currentUser,
+            @PathVariable UUID tripId
+    ) {
+        return ResponseEntity.ok(this.fetchTripWithDetailsUseCase.execute(currentUser, tripId));
     }
 
     @GetMapping("/{tripId}/students")

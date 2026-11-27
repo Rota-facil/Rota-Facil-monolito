@@ -1,6 +1,7 @@
 package com.rota.facil.journey.business.useCases.routes;
 
 import com.rota.facil.journey.business.helpers.routes.CreateRouteRecurringHelper;
+import com.rota.facil.journey.business.helpers.trips.GeneratePathTripNearestNeighborHelper;
 import com.rota.facil.journey.domain.DaysOfWeek;
 import com.rota.facil.journey.http.dto.request.routes.CreateBoardPointRouteRequest;
 import com.rota.facil.journey.http.dto.request.routes.CreateInstitutionRouteRequest;
@@ -30,6 +31,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class CreateRouteUseCase {
     private final CreateRouteRecurringHelper createRouteRecurringHelper;
+    private final GeneratePathTripNearestNeighborHelper generatePathTripNearestNeighborHelper;
     private final TripRepository tripRepository;
     private final RouteRepository routeRepository;
     private final RouteRecurringRepository routeRecurringRepository;

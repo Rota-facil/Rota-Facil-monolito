@@ -8,7 +8,12 @@ import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.PrecisionModel;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -59,6 +64,19 @@ public class TripEntity {
 
     @Column(columnDefinition = "geography(Point,4326)")
     private Point geom;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "path_", columnDefinition = "jsonb")
+    private double[][] path;
+
+    @Column(name = "distance_travel_estimated")
+    private double distanceTravelEstimated;
+
+    @Column(name = "duration_estimated")
+    private double durationEstimated;
+
+    @Column(name = "way_point_sequence")
+    private String wayPointSequence;
 
     @Builder.Default
     @CreationTimestamp
@@ -116,6 +134,7 @@ public class TripEntity {
     public void updateCoordinates(double latitude, double longitude) {
         this.latitude = latitude;
         this.longitude = longitude;
+        this.geom = new GeometryFactory(new PrecisionModel(), 4326).createPoint(new Coordinate(latitude, longitude));
     }
 
     public void addNewStatus(Progress progress, Delay delay) {

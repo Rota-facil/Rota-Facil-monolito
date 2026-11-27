@@ -20,20 +20,21 @@ public class RegisterIgnoredInstitutionsHelper {
     private final TripUserRepository tripUserRepository;
     private final RouteRepository routeRepository;
 
-    public void execute(TripEntity trip, TripOrientation orientation) {
+    public List<InstitutionEntity> execute(TripEntity trip, TripOrientation orientation) {
         List<InstitutionEntity> allInstitutionsTobeVisited = this.routeRepository.findAllInstitutionsByRouteId(trip.getRoute().getId());
 
-        List<InstitutionEntity> institutionsByCurrentOrientation =
+        List<InstitutionEntity> institutionsTobeVisitByCurrentOrientation =
                 (orientation.equals(TripOrientation.GOING))
                 ? this.tripUserRepository.findAllInstitutionsByTripIdOfStudentsGoing(trip.getId())
                 : this.tripUserRepository.findAllInstitutionsByTripIdOfStudentsReturn(trip.getId());
 
         List<InstitutionEntity> ignoredInstitutionsByCurrentOrientation = allInstitutionsTobeVisited.stream()
                         .filter(
-                                institution -> !institutionsByCurrentOrientation.contains(institution)
+                                institution -> !institutionsTobeVisitByCurrentOrientation.contains(institution)
                         )
                         .collect(Collectors.toCollection(ArrayList::new));
 
         trip.setIgnoredInstitutions(ignoredInstitutionsByCurrentOrientation);
+        return institutionsTobeVisitByCurrentOrientation;
     }
 }

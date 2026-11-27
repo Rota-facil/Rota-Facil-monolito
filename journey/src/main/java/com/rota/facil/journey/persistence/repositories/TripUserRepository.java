@@ -32,53 +32,46 @@ public interface TripUserRepository extends JpaRepository<TripUserEntity, UUID> 
     Optional<TripUserEntity> findTripNotStartedByLatitudeAndLongitude(@Param("tripId") UUID tripId, @Param("latitude") Double latitude, @Param("longitude") Double longitude, @Param("userId") UUID userId);
 
     @Query("""
-        SELECT COUNT(u) FROM TripUserEntity tu
-        INNER JOIN tu.student u
-        WHERE tu.going = :going
+        SELECT COUNT(tu)
+        FROM TripUserEntity tu
+        WHERE tu.trip.id = :tripId
+        AND tu.going = :going
         AND tu.return_ = :return_
     """)
-    Long countStudentsToGoTrip(@Param("going") boolean going, @Param("return_") boolean return_);
+    Long countStudentsToGoTrip(
+            @Param("tripId") UUID tripId,
+            @Param("going") boolean going,
+            @Param("return_") boolean return_
+    );
 
     @Query("""
-        SELECT DISTINCT b FROM TripUserEntity tu
-        INNER JOIN tu.trip t
-        INNER JOIN t.route r
-        INNER JOIN r.boardPoints rb
-        INNER JOIN rb.boardPoint b
-        WHERE t.id = :tripId
+        SELECT DISTINCT tu.boardPoint
+        FROM TripUserEntity tu
+        WHERE tu.trip.id = :tripId
         AND tu.going IS TRUE
     """)
     List<BoardPointEntity> findAllBoardPointByTripIdOfStudentsGoing(@Param("tripId") UUID tripId);
 
     @Query("""
-        SELECT DISTINCT b FROM TripUserEntity tu
-        INNER JOIN tu.trip t
-        INNER JOIN t.route r
-        INNER JOIN r.boardPoints rb
-        INNER JOIN rb.boardPoint b
-        WHERE t.id = :tripId
+        SELECT DISTINCT tu.boardPoint
+        FROM TripUserEntity tu
+        WHERE tu.trip.id = :tripId
         AND tu.return_ IS TRUE
     """)
     List<BoardPointEntity> findAllBoardPointByTripIdOfStudentsReturn(@Param("tripId") UUID tripId);
 
     @Query("""
-        SELECT DISTINCT i FROM TripUserEntity tu
-        INNER JOIN tu.trip t
-        INNER JOIN t.route r
-        INNER JOIN r.institutions ri
-        INNER JOIN ri.institution i
-        WHERE t.id = :tripId
+        SELECT DISTINCT tu.institution
+        FROM TripUserEntity tu
+        WHERE tu.trip.id = :tripId
         AND tu.going IS TRUE
     """)
     List<InstitutionEntity> findAllInstitutionsByTripIdOfStudentsGoing(@Param("tripId") UUID tripId);
 
     @Query("""
-        SELECT DISTINCT i FROM TripUserEntity tu
-        INNER JOIN tu.trip t
-        INNER JOIN t.route r
-        INNER JOIN r.institutions ri
-        INNER JOIN ri.institution i
-        WHERE t.id = :tripId
+        SELECT DISTINCT tu.institution
+        FROM TripUserEntity tu
+        WHERE tu.trip.id = :tripId
         AND tu.return_ IS TRUE
     """)
     List<InstitutionEntity> findAllInstitutionsByTripIdOfStudentsReturn(@Param("tripId") UUID tripId);
@@ -145,6 +138,7 @@ public interface TripUserRepository extends JpaRepository<TripUserEntity, UUID> 
         UPDATE TripUserEntity tu
         SET tu.student.status = com.rota.facil.users.domain.UserStatus.ON_ROUTE,
             tu.student.trips = tu.student.trips + 1
+        WHERE tu.trip.id = :tripId
     """)
     void increateTripsAndMoveToOnRouteStudentsByTripId(@Param(value = "tripId") UUID tripId);
 

@@ -1,0 +1,1 @@
+ALTER TABLE trips_tb ALTER COLUMN duration_estimated SET DEFAULT 0.0;

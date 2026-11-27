@@ -6,6 +6,8 @@ import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import org.springframework.data.jpa.repository.EntityGraph;
 
 import java.time.LocalDateTime;

@@ -1,10 +1,7 @@
 package com.rota.facil.journey.persistence.mappers;
 
 import com.rota.facil.journey.domain.Shift;
-import com.rota.facil.journey.http.dto.response.trips.TripResponse;
-import com.rota.facil.journey.http.dto.response.trips.TripRouteBoardPointResponse;
-import com.rota.facil.journey.http.dto.response.trips.TripRouteInstitutionResponse;
-import com.rota.facil.journey.http.dto.response.trips.TripRouteResponse;
+import com.rota.facil.journey.http.dto.response.trips.*;
 import com.rota.facil.journey.persistence.entities.BoardPointRouteEntity;
 import com.rota.facil.journey.persistence.entities.InstitutionRouteEntity;
 import com.rota.facil.journey.persistence.entities.RouteEntity;
@@ -23,6 +20,9 @@ import java.util.UUID;
 public interface TripMapper {
     @Mapping(target = "route", expression = "java(mapTripRoute(entity))")
     TripResponse map(TripEntity entity);
+
+    @Mapping(target = "route", expression = "java(mapTripRoute(entity))")
+    TripResponseWithDetailsResponse mapWithDetails(TripEntity entity);
 
     default TripRouteResponse mapTripRoute(TripEntity trip) {
         RouteEntity route = trip.getRoute();

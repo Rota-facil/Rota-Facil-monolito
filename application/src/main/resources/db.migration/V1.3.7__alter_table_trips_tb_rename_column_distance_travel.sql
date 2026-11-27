@@ -1,0 +1,1 @@
+ALTER TABLE trips_tb RENAME COLUMN distance_travel TO distance_travel_estimated;

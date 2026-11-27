@@ -1,19 +1,19 @@
 package com.rota.facil.journey.business.useCases.trips;
 
-import com.rota.facil.journey.business.helpers.trips.CalculateDelayHelper;
-import com.rota.facil.journey.business.helpers.trips.FindTripByIdAndPrefectureHelper;
-import com.rota.facil.journey.business.helpers.trips.RegisterIgnoredBoardPointsHelper;
-import com.rota.facil.journey.business.helpers.trips.RegisterIgnoredInstitutionsHelper;
-import com.rota.facil.journey.business.helpers.trips.TripNotificationEventFactory;
+import com.rota.facil.journey.business.helpers.trips.*;
 import com.rota.facil.journey.domain.Delay;
 import com.rota.facil.journey.domain.Progress;
 import com.rota.facil.journey.domain.TripOrientation;
+import com.rota.facil.journey.http.dto.response.trips.VehicleCoordinateRequest;
 import com.rota.facil.journey.http.exceptions.TripCannotBeStartedException;
 import com.rota.facil.journey.http.dto.response.trips.TripResponse;
 import com.rota.facil.journey.persistence.entities.TripEntity;
 import com.rota.facil.journey.persistence.mappers.TripMapper;
 import com.rota.facil.journey.persistence.repositories.TripRepository;
 import com.rota.facil.journey.persistence.repositories.TripUserRepository;
+import com.rota.facil.places.persistence.entitites.BoardPointEntity;
+import com.rota.facil.vehicles.domain.VehicleStatus;
+import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
@@ -23,11 +23,14 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.UUID;
 
 @UseCase
 @RequiredArgsConstructor
 public class InitTripUseCase {
+    private final GeneratePathTripBrutForceHelper generatePathTripBrutForceHelper;
+    private final GeneratePathTripNearestNeighborHelper generatePathTripNearestNeighborHelper;
     private final CalculateDelayHelper calculateDelayHelper;
     private final FindTripByIdAndPrefectureHelper findTripByIdAndPrefectureHelper;
     private final RegisterIgnoredBoardPointsHelper registerIgnoredBoardPointsHelper;
@@ -41,22 +44,21 @@ public class InitTripUseCase {
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
-    public TripResponse execute(UserEntity currentUser, UUID tripId) {
+    public TripResponse execute(UserEntity currentUser, UUID tripId, VehicleCoordinateRequest request) {
         TripEntity trip = findTripByIdAndPrefectureHelper.execute(tripId, currentUser.getPrefecture().getId());
 
+
         if (!Progress.NOT_STARTED.equals(trip.getActualStatus())) throw new TripCannotBeStartedException("A ida só pode ser iniciada quando a viagem ainda não foi iniciada");
-        if (trip.getStudents().equals(0L)) throw new TripCannotBeStartedException("Não é possível iniciar a ida sem alunos cadastrados na viagem");
 
         Delay delay = this.calculateDelayHelper.execute(trip.getRoute().getGoing(), LocalTime.now());
         trip.addNewStatus(Progress.STARTED, delay);
-        trip.getVehicle().setStatus(com.rota.facil.vehicles.domain.VehicleStatus.OPERATION);
-        currentUser.moveToOnRoute();
-        currentUser.increaseTrips();
+        trip.getVehicle().setStatus(VehicleStatus.OPERATION);
+        trip.updateCoordinates(request.latitude(), request.longitude());
 
-        this.tripUserRepository.increateTripsAndMoveToOnRouteStudentsByTripId(trip.getId());
+        List<BoardPointEntity> boardPointsToBeVisitInGoing = this.registerIgnoredBoardPointsHelper.execute(trip, TripOrientation.GOING);
+        List< InstitutionEntity> institutionsToBeVisitInGoing = this.registerIgnoredInstitutionsHelper.execute(trip, TripOrientation.GOING);
 
-        this.registerIgnoredBoardPointsHelper.execute(trip, TripOrientation.GOING);
-        this.registerIgnoredInstitutionsHelper.execute(trip, TripOrientation.GOING);
+        this.generatePathTripNearestNeighborHelper.execute(institutionsToBeVisitInGoing, boardPointsToBeVisitInGoing, trip);
 
         this.vehicleRepository.save(trip.getVehicle());
         this.userRepository.save(currentUser);
