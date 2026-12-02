@@ -1,7 +1,7 @@
-package com.rota.facil.mcp.tools;
+package com.rota.facil.mcp.tools.trips;
 
-import com.rota.facil.places.business.useCases.institutions.ListInstitutionsUseCase;
-import com.rota.facil.places.http.dto.response.institutions.InstitutionResponse;
+import com.rota.facil.journey.business.useCases.trips.ListTripsTodayUseCase;
+import com.rota.facil.journey.http.dto.response.trips.TripResponse;
 import com.rota.facil.security.business.helpers.FetchAuthenticatedUserPropertiesHelper;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
@@ -13,12 +13,15 @@ import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
-public class ListInstitutionsTool {
-    private final ListInstitutionsUseCase listInstitutionsUseCase;
+public class ListTripsTodayTool {
+    private final ListTripsTodayUseCase listTripsTodayUseCase;
     private final FetchAuthenticatedUserPropertiesHelper fetchAuthenticatedUserPropertiesHelper;
 
-    @McpTool(name = "list_institutions", description = "lista de forma paginada as instituiçoes da prefeitura")
-    public Page<InstitutionResponse> execute(
+    @McpTool(
+            name = "list_trips_today",
+            description = "listar de forma paginada as viagens do dia de hoje"
+    )
+    public Page<TripResponse> execute(
             @McpToolParam(description = "número da página solicitada que por padrao é 0 se não for informada", required = false)
             Integer page,
 
@@ -29,6 +32,6 @@ public class ListInstitutionsTool {
         size = (size == null) ? 10 : size;
 
         UserEntity currentUser = this.fetchAuthenticatedUserPropertiesHelper.execute();
-        return this.listInstitutionsUseCase.execute(PageRequest.of(page, size), currentUser);
+        return this.listTripsTodayUseCase.execute(currentUser, PageRequest.of(page, size));
     }
 }

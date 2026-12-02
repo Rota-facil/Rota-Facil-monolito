@@ -1,9 +1,8 @@
-package com.rota.facil.mcp.tools;
+package com.rota.facil.mcp.tools.institutions;
 
 import com.rota.facil.places.business.useCases.institutions.CreateInstitutionUseCase;
 import com.rota.facil.places.http.dto.request.institutions.CreateInstitutionRequest;
 import com.rota.facil.places.http.dto.response.institutions.CreateInstitutionResponse;
-import com.rota.facil.places.http.dto.response.institutions.InstitutionResponse;
 import com.rota.facil.security.business.helpers.FetchAuthenticatedUserPropertiesHelper;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
