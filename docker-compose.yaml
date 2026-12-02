@@ -26,6 +26,31 @@ services:
     volumes:
       - minio-data:/data
 
+  tunnel-client:
+    image: ghcr.io/openai/tunnel-client:latest
+    container_name: rota-facil-tunnel-client
+    restart: unless-stopped
+
+    environment:
+      CONTROL_PLANE_API_KEY: ${CONTROL_PLANE_API_KEY}
+      CONTROL_PLANE_TUNNEL_ID: ${CONTROL_PLANE_TUNNEL_ID}
+      CONTROL_PLANE_ORGANIZATION_ID: ${CONTROL_PLANE_ORGANIZATION_ID}
+
+      MCP_SERVER_URL: http://host.docker.internal:8080/mcp
+      MCP_OAUTH_DISCOVERY: disabled
+
+      LOG_LEVEL: debug
+      LOG_FORMAT: json
+
+      HEALTH_LISTEN_ADDR: ":8080"
+      ALLOW_REMOTE_UI: "true"
+
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    ports:
+      - "127.0.0.1:9090:8080"
+
   mailhog:
     image: mailhog/mailhog
     container_name: mailhog

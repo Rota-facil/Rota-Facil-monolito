@@ -44,6 +44,12 @@
 
         <dependency>
             <groupId>com.rota.facil</groupId>
+            <artifactId>mcp</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.rota.facil</groupId>
             <artifactId>notification</artifactId>
             <version>${project.version}</version>
         </dependency>

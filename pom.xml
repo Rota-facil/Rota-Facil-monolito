@@ -34,7 +34,8 @@
         <module>annotations</module>
 		<module>messaging</module>
         <module>client-http</module>
-    </modules>
+		<module>mcp</module>
+	</modules>
 	<scm>
 		<connection/>
 		<developerConnection/>
