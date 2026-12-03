@@ -16,33 +16,35 @@ public interface InstitutionFilesRepository extends JpaRepository<InstitutionFil
     @Query("""
         SELECT if FROM InstitutionFilesEntity if
         INNER JOIN if.institution i
-        INNER JOIN if.prefecture p
+        INNER JOIN if.file.prefecture p
         WHERE if.id = :fileId
         AND i.id = :institutionId
         AND p.id = :prefectureId
-        AND if.fileCategory = :fileCategory
+        AND if.file.fileCategory = :fileCategory
     """)
     Optional<InstitutionFilesEntity> findByIdAndInstitutionIdAndPrefectureAndFileCategory(@Param(value = "fileId") UUID fileId, @Param(value = "institutionId") UUID institutionId, @Param(value = "prefectureId") UUID prefectureId, @Param(value = "fileCategory") FileCategory fileCategory);
 
     @Query("""
         SELECT if FROM InstitutionFilesEntity if
         INNER JOIN if.institution i
-        INNER JOIN if.prefecture p
+        INNER JOIN if.file f
+        INNER JOIN f.prefecture p
         WHERE i.id = :institutionId
         AND p.id = :prefectureId
-        AND if.fileCategory = :fileCategory
-        ORDER BY if.createdAt DESC
+        AND if.file.fileCategory = :fileCategory
+        ORDER BY f.createdAt DESC
     """)
     List<InstitutionFilesEntity> findAllByInstitutionIdAndPrefectureIdAndFileCategory(@Param(value = "institutionId") UUID institutionId, @Param(value = "prefectureId") UUID prefectureId, @Param(value = "fileCategory") FileCategory fileCategory);
 
     @Query("""
         SELECT if FROM InstitutionFilesEntity if
         INNER JOIN if.institution i
-        INNER JOIN if.prefecture p
+        INNER JOIN if.file f
+        INNER JOIN f.prefecture p
         WHERE i.id = :institutionId
         AND p.id = :prefectureId
-        AND if.fileCategory = :fileCategory
-        ORDER BY if.createdAt DESC
+        AND if.file.fileCategory = :fileCategory
+        ORDER BY f.createdAt DESC
     """)
     Optional<InstitutionFilesEntity> findByInstitutionIdAndPrefectureIdAndFileCategory(@Param(value = "institutionId") UUID institutionId, @Param(value = "prefectureId") UUID prefectureId, @Param(value = "fileCategory") FileCategory fileCategory);
 }

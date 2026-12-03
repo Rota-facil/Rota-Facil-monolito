@@ -15,18 +15,18 @@ import java.util.UUID;
 public interface FileWithValidationRepository extends JpaRepository<FileWithValidationEntity, UUID> {
     @Query("""
         SELECT fwv FROM FileWithValidationEntity fwv
-        INNER JOIN fwv.creator c
-        INNER JOIN fwv.prefecture p
+        INNER JOIN fwv.file.creator c
+        INNER JOIN fwv.file.prefecture p
         WHERE c.id = :creatorId
         AND p.id = :prefectureId
-        AND fwv.fileCategory = :fileCategory
+        AND fwv.file.fileCategory = :fileCategory
         AND fwv.validationStatus != com.rota.facil.files.domain.enums.FileValidationStatus.ANALYSIS
     """)
     List<FileWithValidationEntity> findNotAnalysisByCreatorIdAndPrefectureIdAndFileCategory(@Param(value = "creatorId")  UUID creatorId, @Param(value = "prefectureId") UUID prefectureId, @Param(value = "fileCategory") FileCategory fileCategory);
 
     @Query("""
         SELECT fwv FROM FileWithValidationEntity fwv
-        INNER JOIN fwv.prefecture p
+        INNER JOIN fwv.file.prefecture p
         WHERE fwv.id = :documentId
         AND p.id = :prefectureId
     """)
@@ -34,21 +34,21 @@ public interface FileWithValidationRepository extends JpaRepository<FileWithVali
 
     @Query("""
         SELECT fwv FROM FileWithValidationEntity fwv
-        INNER JOIN fwv.creator c
-        INNER JOIN fwv.prefecture p
+        INNER JOIN fwv.file.creator c
+        INNER JOIN fwv.file.prefecture p
         WHERE c.id = :userId
         AND p.id = :prefectureId
-        AND  fwv.fileCategory = com.rota.facil.files.domain.enums.FileCategory.ENROLLMENT_CERTIFICATE
+        AND  fwv.file.fileCategory = com.rota.facil.files.domain.enums.FileCategory.ENROLLMENT_CERTIFICATE
     """)
     Optional<FileWithValidationEntity> findEnrollmentCertificateByUserIdAndPrefectureId(@Param(value = "userId") UUID userId, @Param(value = "prefectureId") UUID prefectureId);
 
     @Query("""
         SELECT fwv FROM FileWithValidationEntity fwv
-        INNER JOIN fwv.creator c
-        INNER JOIN fwv.prefecture p
+        INNER JOIN fwv.file.creator c
+        INNER JOIN fwv.file.prefecture p
         WHERE c.id = :userId
         AND p.id = :prefectureId
-        AND  fwv.fileCategory = com.rota.facil.files.domain.enums.FileCategory.CNH
+        AND  fwv.file.fileCategory = com.rota.facil.files.domain.enums.FileCategory.CNH
     """)
     Optional<FileWithValidationEntity> findCNHByUserIdAndPrefectureId(@Param(value = "userId") UUID userId, @Param(value = "prefectureId") UUID prefectureId);
 

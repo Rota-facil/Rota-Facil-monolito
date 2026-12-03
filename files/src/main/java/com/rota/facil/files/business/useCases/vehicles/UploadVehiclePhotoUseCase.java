@@ -5,7 +5,7 @@ import com.rota.facil.files.domain.enums.FileCategory;
 import com.rota.facil.files.http.dto.response.FileResponse;
 import com.rota.facil.files.http.mappers.FileMapper;
 import com.rota.facil.files.persistence.entities.VehicleFilesEntity;
-import com.rota.facil.files.persistence.repositories.FileRepository;
+import com.rota.facil.files.persistence.repositories.VehicleFilesRepository;
 import com.rota.facil.files.storage.FileStorage;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.vehicles.business.helpers.FindVehicleByIdHelper;
@@ -21,7 +21,7 @@ import java.util.UUID;
 public class UploadVehiclePhotoUseCase {
     private final FindVehicleByIdHelper findVehicleByIdHelper;
     private final ValidateImageHelper validateImageHelper;
-    private final FileRepository fileRepository;
+    private final VehicleFilesRepository fileRepository;
     private final FileStorage fileStorage;
     private final FileMapper fileMapper;
 

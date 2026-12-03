@@ -5,8 +5,8 @@ import com.rota.facil.files.business.helpers.FindInstitutionPhotoByIdHelper;
 import com.rota.facil.files.business.helpers.ValidateImageHelper;
 import com.rota.facil.files.http.dto.response.FileResponse;
 import com.rota.facil.files.http.mappers.FileMapper;
-import com.rota.facil.files.persistence.entities.FileEntity;
-import com.rota.facil.files.persistence.repositories.FileRepository;
+import com.rota.facil.files.persistence.entities.InstitutionFilesEntity;
+import com.rota.facil.files.persistence.repositories.InstitutionFilesRepository;
 import com.rota.facil.files.storage.FileStorage;
 import com.rota.facil.places.business.helpers.institutions.FindInstitutionByIdHelper;
 import com.rota.facil.users.persistence.entities.UserEntity;
@@ -22,7 +22,7 @@ public class UpdateInstitutionPhotoUseCase {
     private final FindInstitutionByIdHelper findInstitutionByIdHelper;
     private final FindInstitutionPhotoByIdHelper findInstitutionPhotoByIdHelper;
     private final ValidateImageHelper validateImageHelper;
-    private final FileRepository fileRepository;
+    private final InstitutionFilesRepository fileRepository;
     private final FileStorage fileStorage;
     private final FileMapper fileMapper;
 
@@ -32,7 +32,7 @@ public class UpdateInstitutionPhotoUseCase {
 
         this.validateImageHelper.execute(newPhoto);
 
-        FileEntity photo = this.findInstitutionPhotoByIdHelper.execute(photoId, institutionId, prefectureId);
+        InstitutionFilesEntity photo = this.findInstitutionPhotoByIdHelper.execute(photoId, institutionId, prefectureId);
         this.fileStorage.delete(photo.getObjectKey());
 
         photo.update(newPhoto.getOriginalFilename(), newPhoto.getContentType(), newPhoto.getSize());

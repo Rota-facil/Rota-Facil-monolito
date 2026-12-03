@@ -23,12 +23,14 @@ public class CreateVehicleUseCase {
         preSaved.setVehicleType(request.vehicleType());
         preSaved.setPrefectureId(currentUser.getPrefecture().getId());
 
-        UserEntity driverFound = this.userRepository.findDriverByIdAndPrefectureIdActive(request.driverId(), currentUser.getPrefecture().getId())
-                .orElseThrow(UserNotFoundExceptions::new);
+        if (request.driverId() != null) {
+            UserEntity driverFound = this.userRepository.findDriverByIdAndPrefectureIdActive(request.driverId(), currentUser.getPrefecture().getId())
+                    .orElseThrow(UserNotFoundExceptions::new);
 
-        this.vehicleRepository.removeDriverFromVehicle(driverFound.getId());
+            this.vehicleRepository.removeDriverFromVehicle(driverFound.getId());
 
-        preSaved.setDriver(driverFound);
+            preSaved.setDriver(driverFound);
+        }
 
         return this.vehicleMapper.map(this.vehicleRepository.save(preSaved));
     }

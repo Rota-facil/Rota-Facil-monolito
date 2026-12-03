@@ -1,5 +1,7 @@
 package com.rota.facil.client.http.dto.request.mcp;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.util.List;
 
 public record McpHttpClientRequest(

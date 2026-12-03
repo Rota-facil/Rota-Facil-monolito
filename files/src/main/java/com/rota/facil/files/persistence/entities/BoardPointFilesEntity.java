@@ -6,18 +6,26 @@ import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import jakarta.persistence.*;
 import lombok.*;
-import lombok.experimental.SuperBuilder;
 
 import java.util.UUID;
 
-@SuperBuilder
+@Builder
 @Table(name = "board_points_files_tb")
 @Entity
-@Getter @Setter
-@PrimaryKeyJoinColumn(name = "file_id")
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class BoardPointFilesEntity extends FileEntity {
+public class BoardPointFilesEntity implements FileComposition {
+    @Id
+    @Column(name = "file_id")
+    private UUID id;
+
+    @MapsId
+    @OneToOne(fetch = FetchType.EAGER, cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "file_id")
+    private FileEntity file;
+
     @ManyToOne
     @JoinColumn(name = "board_point_id")
     private BoardPointEntity boardPoint;
@@ -27,21 +35,23 @@ public class BoardPointFilesEntity extends FileEntity {
             String originalFilename, String mimeType, long fileSizeBytes,
             FileCategory fileCategory, BoardPointEntity boardPoint
     ) {
-        BoardPointFilesEntity boardPointFileCreated = BoardPointFilesEntity.builder()
-                .originalFilename(originalFilename)
-                .creator(creator)
+        FileEntity file = FileEntity.newFile(
+                creator, prefecture, originalFilename, mimeType, fileSizeBytes, fileCategory
+        );
+        BoardPointFilesEntity created = BoardPointFilesEntity.builder()
+                .file(file)
                 .boardPoint(boardPoint)
-                .prefecture(prefecture)
-                .fileCategory(fileCategory)
-                .mimeType(mimeType)
-                .fileSizeBytes(fileSizeBytes)
                 .build();
-
-        boardPointFileCreated.generateObjectKey();
-        return boardPointFileCreated;
+        created.generateObjectKey();
+        return created;
     }
 
     public void generateObjectKey() {
-        super.setObjectKey(super.getFileCategory().name().toLowerCase() + "/" + super.getPrefecture().getName() + "_" + super.getPrefecture().getId() + "/" + this.boardPoint.getName() + "_" + this.boardPoint.getId() + "/" + super.getOriginalFilename() + "_" + UUID.randomUUID());
+        this.file.setObjectKey(
+                this.file.getFileCategory().name().toLowerCase() + "/"
+                        + this.file.getPrefecture().getName() + "_" + this.file.getPrefecture().getId() + "/"
+                        + this.boardPoint.getName() + "_" + this.boardPoint.getId() + "/"
+                        + this.file.getOriginalFilename() + "_" + UUID.randomUUID()
+        );
     }
 }

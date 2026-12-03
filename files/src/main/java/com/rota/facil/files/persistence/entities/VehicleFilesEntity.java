@@ -6,18 +6,26 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import jakarta.persistence.*;
 import lombok.*;
-import lombok.experimental.SuperBuilder;
 
 import java.util.UUID;
 
-@SuperBuilder
+@Builder
 @Table(name = "vehicles_files_tb")
 @Entity
-@Getter @Setter
-@PrimaryKeyJoinColumn(name = "file_id")
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class VehicleFilesEntity extends FileEntity {
+public class VehicleFilesEntity implements FileComposition {
+    @Id
+    @Column(name = "file_id")
+    private UUID id;
+
+    @MapsId
+    @OneToOne(fetch = FetchType.EAGER, cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "file_id")
+    private FileEntity file;
+
     @ManyToOne
     @JoinColumn(name = "vehicle_id")
     private VehicleEntity vehicle;
@@ -27,20 +35,23 @@ public class VehicleFilesEntity extends FileEntity {
             String originalFilename, String mimeType, long fileSizeBytes,
             FileCategory fileCategory, VehicleEntity vehicle
     ) {
-        VehicleFilesEntity vehicleFileCreated = VehicleFilesEntity.builder()
-                .originalFilename(originalFilename)
-                .creator(creator)
+        FileEntity file = FileEntity.newFile(
+                creator, prefecture, originalFilename, mimeType, fileSizeBytes, fileCategory
+        );
+        VehicleFilesEntity created = VehicleFilesEntity.builder()
+                .file(file)
                 .vehicle(vehicle)
-                .prefecture(prefecture)
-                .fileCategory(fileCategory)
-                .mimeType(mimeType)
-                .fileSizeBytes(fileSizeBytes)
                 .build();
-        vehicleFileCreated.generateObjectKey();
-        return vehicleFileCreated;
+        created.generateObjectKey();
+        return created;
     }
 
     public void generateObjectKey() {
-        super.setObjectKey(super.getFileCategory().name().toLowerCase() + "/" + super.getPrefecture().getName() + "_" + super.getPrefecture().getId() + "/" + this.vehicle.getPlate() + "_" + this.vehicle.getId() + "/" + super.getOriginalFilename() + "_" + UUID.randomUUID());
+        this.file.setObjectKey(
+                this.file.getFileCategory().name().toLowerCase() + "/"
+                        + this.file.getPrefecture().getName() + "_" + this.file.getPrefecture().getId() + "/"
+                        + this.vehicle.getPlate() + "_" + this.vehicle.getId() + "/"
+                        + this.file.getOriginalFilename() + "_" + UUID.randomUUID()
+        );
     }
 }

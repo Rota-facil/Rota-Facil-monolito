@@ -5,8 +5,8 @@ import com.rota.facil.files.business.helpers.FindBoardPointPhotoByIdHelper;
 import com.rota.facil.files.business.helpers.ValidateImageHelper;
 import com.rota.facil.files.http.dto.response.FileResponse;
 import com.rota.facil.files.http.mappers.FileMapper;
-import com.rota.facil.files.persistence.entities.FileEntity;
-import com.rota.facil.files.persistence.repositories.FileRepository;
+import com.rota.facil.files.persistence.entities.BoardPointFilesEntity;
+import com.rota.facil.files.persistence.repositories.BoardPointFilesRepository;
 import com.rota.facil.files.storage.FileStorage;
 import com.rota.facil.places.business.helpers.boardpoints.FindBoardPointByIdHelper;
 import com.rota.facil.users.persistence.entities.UserEntity;
@@ -21,7 +21,7 @@ import java.util.UUID;
 public class UpdateBoardPointPhotoUseCase {
     private final FindBoardPointPhotoByIdHelper findBoardPointPhotoByIdHelper;
     private final ValidateImageHelper validateImageHelper;
-    private final FileRepository fileRepository;
+    private final BoardPointFilesRepository fileRepository;
     private final FileStorage fileStorage;
     private final FileMapper fileMapper;
 
@@ -31,7 +31,7 @@ public class UpdateBoardPointPhotoUseCase {
 
         this.validateImageHelper.execute(newPhoto);
 
-        FileEntity photo = this.findBoardPointPhotoByIdHelper.execute(photoId, boardPointId, prefectureId);
+        BoardPointFilesEntity photo = this.findBoardPointPhotoByIdHelper.execute(photoId, boardPointId, prefectureId);
 
         this.fileStorage.delete(photo.getObjectKey());
 

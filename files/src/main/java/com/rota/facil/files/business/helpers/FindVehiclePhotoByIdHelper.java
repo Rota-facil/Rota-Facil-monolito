@@ -2,7 +2,7 @@ package com.rota.facil.files.business.helpers;
 
 import com.rota.facil.files.domain.enums.FileCategory;
 import com.rota.facil.files.http.exceptions.FileNotFoundException;
-import com.rota.facil.files.persistence.entities.FileEntity;
+import com.rota.facil.files.persistence.entities.VehicleFilesEntity;
 import com.rota.facil.files.persistence.repositories.VehicleFilesRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -14,7 +14,7 @@ import java.util.UUID;
 public class FindVehiclePhotoByIdHelper {
     private final VehicleFilesRepository vehicleFilesRepository;
 
-    public FileEntity execute(UUID photoId, UUID vehicleId, UUID prefectureId) {
+    public VehicleFilesEntity execute(UUID photoId, UUID vehicleId, UUID prefectureId) {
         return this.vehicleFilesRepository.findByIdAndVehicleIdAndPrefectureAndFileCategory(
                         photoId,
                         vehicleId,

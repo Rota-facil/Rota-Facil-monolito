@@ -6,18 +6,26 @@ import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import jakarta.persistence.*;
 import lombok.*;
-import lombok.experimental.SuperBuilder;
 
 import java.util.UUID;
 
-@SuperBuilder
+@Builder
 @Table(name = "institutions_files_tb")
 @Entity
-@Getter @Setter
-@PrimaryKeyJoinColumn(name = "file_id")
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class InstitutionFilesEntity extends FileEntity{
+public class InstitutionFilesEntity implements FileComposition {
+    @Id
+    @Column(name = "file_id")
+    private UUID id;
+
+    @MapsId
+    @OneToOne(fetch = FetchType.EAGER, cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "file_id")
+    private FileEntity file;
+
     @ManyToOne
     @JoinColumn(name = "institution_id")
     private InstitutionEntity institution;
@@ -25,22 +33,26 @@ public class InstitutionFilesEntity extends FileEntity{
     public static InstitutionFilesEntity newFile(
             UserEntity creator, PrefectureEntity prefecture,
             String originalFilename, String mimeType, long fileSizeBytes,
-            FileCategory fileCategory, InstitutionEntity boardPoint
+            FileCategory fileCategory, InstitutionEntity institution
     ) {
-        InstitutionFilesEntity institutionFileCreated = InstitutionFilesEntity.builder()
-                .originalFilename(originalFilename)
-                .creator(creator)
-                .institution(boardPoint)
-                .prefecture(prefecture)
-                .fileCategory(fileCategory)
-                .mimeType(mimeType)
-                .fileSizeBytes(fileSizeBytes)
+        FileEntity file = FileEntity.newFile(
+                creator, prefecture, originalFilename, mimeType, fileSizeBytes, fileCategory
+        );
+        InstitutionFilesEntity created = InstitutionFilesEntity.builder()
+                .file(file)
+                .institution(institution)
                 .build();
-        institutionFileCreated.generateObjectKey();
-        return institutionFileCreated;
+        created.generateObjectKey();
+        return created;
     }
 
-    public void generateObjectKey() {
-        super.setObjectKey(super.getFileCategory().name().toLowerCase() + "/" + super.getPrefecture().getName() + "_" + super.getPrefecture().getId() + "/" + this.institution.getName() + "_" + this.institution.getId() + "/" + super.getOriginalFilename() + "_" + UUID.randomUUID());
+    public String generateObjectKey() {
+        this.file.setObjectKey(
+                this.file.getFileCategory().name().toLowerCase() + "/"
+                        + this.file.getPrefecture().getName() + "_" + this.file.getPrefecture().getId() + "/"
+                        + this.institution.getName() + "_" + this.institution.getId() + "/"
+                        + this.file.getOriginalFilename() + "_" + UUID.randomUUID()
+        );
+        return this.getObjectKey();
     }
 }

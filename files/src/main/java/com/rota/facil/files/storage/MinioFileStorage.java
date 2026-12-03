@@ -58,4 +58,37 @@ public class MinioFileStorage implements FileStorage {
             throw new IllegalStateException("Não foi possível gerar a URL do arquivo", exception);
         }
     }
+
+    @Override
+    public void moveObject(String sourcePath, String destinationPath) {
+
+        if (sourcePath.equals(destinationPath)) {
+            return;
+        }
+
+        try {
+            minioClient.copyObject(
+                    CopyObjectArgs.builder()
+                            .bucket(this.properties.bucketName())
+                            .object(destinationPath)
+                            .source(
+                                    CopySource.builder()
+                                            .bucket(this.properties.bucketName())
+                                            .object(sourcePath)
+                                            .build()
+                            )
+                            .build()
+            );
+
+            minioClient.removeObject(
+                    RemoveObjectArgs.builder()
+                            .bucket(this.properties.bucketName())
+                            .object(sourcePath)
+                            .build()
+            );
+        } catch (Exception e) {
+            throw new IllegalStateException("Não foi possivel trocar o arquivo de pasta arquivo", e);
+        }
+
+    }
 }

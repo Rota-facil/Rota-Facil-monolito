@@ -33,4 +33,13 @@ public interface FileRepository extends JpaRepository<FileEntity, UUID> {
         AND c.active IS TRUE
     """)
     List<FileEntity> findAllByPrefectureIdAndUsersId(@Param(value = "prefectureId") UUID prefectureId, @Param(value = "usersId") List<UUID> usersId);
+
+    @Query("""
+        SELECT f FROM FileEntity f
+        INNER JOIN f.prefecture p
+        WHERE f.id = :fileId
+        AND p.id = :prefectureId
+        AND p.active IS TRUE
+    """)
+    Optional<FileEntity> findByIdAndPrefectureId(@Param(value = "fileId") UUID fileId, @Param(value = "prefectureId") UUID prefectureId);
 }

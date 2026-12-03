@@ -4,8 +4,8 @@ import com.rota.facil.files.business.helpers.FindVehiclePhotoByIdHelper;
 import com.rota.facil.files.business.helpers.ValidateImageHelper;
 import com.rota.facil.files.http.dto.response.FileResponse;
 import com.rota.facil.files.http.mappers.FileMapper;
-import com.rota.facil.files.persistence.entities.FileEntity;
-import com.rota.facil.files.persistence.repositories.FileRepository;
+import com.rota.facil.files.persistence.entities.VehicleFilesEntity;
+import com.rota.facil.files.persistence.repositories.VehicleFilesRepository;
 import com.rota.facil.files.storage.FileStorage;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.vehicles.business.helpers.FindVehicleByIdHelper;
@@ -23,7 +23,7 @@ public class UpdateVehiclePhotoUseCase {
     private final FindVehicleByIdHelper findVehicleByIdHelper;
     private final FindVehiclePhotoByIdHelper findVehiclePhotoByIdHelper;
     private final ValidateImageHelper validateImageHelper;
-    private final FileRepository fileRepository;
+    private final VehicleFilesRepository fileRepository;
     private final FileStorage fileStorage;
     private final FileMapper fileMapper;
 
@@ -37,14 +37,14 @@ public class UpdateVehiclePhotoUseCase {
         UUID prefectureId = currentUser.getPrefecture().getId();
         this.validateImageHelper.execute(newPhoto);
 
-        FileEntity photo = findVehiclePhotoByIdHelper.execute(photoId, vehicleId, prefectureId);
+        VehicleFilesEntity photo = findVehiclePhotoByIdHelper.execute(photoId, vehicleId, prefectureId);
 
         fileStorage.delete(photo.getObjectKey());
 
         photo.update(newPhoto.getOriginalFilename(), newPhoto.getContentType(), newPhoto.getSize());
         fileStorage.upload(newPhoto, photo.getObjectKey());
 
-        FileEntity updated = fileRepository.save(photo);
+        VehicleFilesEntity updated = fileRepository.save(photo);
         return fileMapper.map(updated);
     }
 }

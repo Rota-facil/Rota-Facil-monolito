@@ -5,18 +5,16 @@ import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import jakarta.persistence.*;
 import lombok.*;
-import lombok.experimental.SuperBuilder;
 import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
-@SuperBuilder
 @Entity
-@Inheritance(strategy = InheritanceType.JOINED)
 @Table(name = "files_tb")
 @Getter @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@lombok.Builder
 public class FileEntity {
     @Id @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "file_id")
@@ -70,6 +68,7 @@ public class FileEntity {
     public void generateObjectKey() {
         switch (fileCategory) {
             case CNH, ENROLLMENT_CERTIFICATE, PROFILE_PIC:  this.objectKey = this.fileCategory.name().toLowerCase() + "/" + this.prefecture.getName() + "_" + this.prefecture.getId() + "/" + this.creator.getEmail() + "_" + this.creator.getId() + "/" + this.originalFilename + "_" + UUID.randomUUID();
+            case GENERIC_FILE: this.objectKey = this.fileCategory.name().toLowerCase() + "/" + this.prefecture.getName() + "_" + this.prefecture.getId() +  "/" + this.originalFilename + "_" + UUID.randomUUID();
         }
     }
 

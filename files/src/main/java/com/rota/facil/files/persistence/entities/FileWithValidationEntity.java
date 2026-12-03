@@ -6,16 +6,26 @@ import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import jakarta.persistence.*;
 import lombok.*;
-import lombok.experimental.SuperBuilder;
 
+import java.util.UUID;
+
+@Builder
 @Table(name = "files_with_validation_tb")
-@SuperBuilder
 @Entity
-@PrimaryKeyJoinColumn(name = "file_id")
-@Getter @Setter
+@Getter
+@Setter
 @AllArgsConstructor
 @NoArgsConstructor
-public class FileWithValidationEntity extends FileEntity {
+public class FileWithValidationEntity implements FileComposition {
+    @Id
+    @Column(name = "file_id")
+    private UUID id;
+
+    @MapsId
+    @OneToOne(fetch = FetchType.EAGER, cascade = CascadeType.ALL, optional = false)
+    @JoinColumn(name = "file_id")
+    private FileEntity file;
+
     @Builder.Default
     @Enumerated(EnumType.STRING)
     @Column(name = "validation_status")
@@ -33,12 +43,14 @@ public class FileWithValidationEntity extends FileEntity {
         return this.validationStatus.equals(FileValidationStatus.REJECTED);
     }
 
-    public void update(String originalFilename, String mimeType, long fileSizeBytes) {
-        super.setOriginalFilename(originalFilename);
-        super.setMimeType(mimeType);
-        super.setFileSizeBytes(fileSizeBytes);
-        this.validationStatus = FileValidationStatus.ANALYSIS;
+    public void generateObjectKey() {
+        this.file.generateObjectKey();
+    }
 
+    @Override
+    public void update(String originalFilename, String mimeType, long fileSizeBytes) {
+        this.file.update(originalFilename, mimeType, fileSizeBytes);
+        this.validationStatus = FileValidationStatus.ANALYSIS;
     }
 
     public static FileWithValidationEntity newFile(
@@ -46,16 +58,12 @@ public class FileWithValidationEntity extends FileEntity {
             String originalFilename, String mimeType, long fileSizeBytes,
             FileCategory fileCategory
     ) {
-        FileWithValidationEntity fileWithValidationCreated = FileWithValidationEntity.builder()
-                .originalFilename(originalFilename)
-                .creator(creator)
-                .prefecture(prefecture)
-                .fileCategory(fileCategory)
-                .mimeType(mimeType)
-                .fileSizeBytes(fileSizeBytes)
+        FileEntity file = FileEntity.newFile(
+                creator, prefecture, originalFilename, mimeType, fileSizeBytes, fileCategory
+        );
+        return FileWithValidationEntity.builder()
+                .file(file)
                 .validationStatus(FileValidationStatus.ANALYSIS)
                 .build();
-        fileWithValidationCreated.generateObjectKey();
-        return fileWithValidationCreated;
     }
 }

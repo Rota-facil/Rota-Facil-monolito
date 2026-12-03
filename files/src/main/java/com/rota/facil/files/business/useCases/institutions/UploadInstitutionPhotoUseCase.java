@@ -1,10 +1,12 @@
 package com.rota.facil.files.business.useCases.institutions;
 
 import com.rota.facil.annotations.UseCase;
+import com.rota.facil.files.business.helpers.FindFileByIdHelper;
 import com.rota.facil.files.business.helpers.ValidateImageHelper;
 import com.rota.facil.files.domain.enums.FileCategory;
 import com.rota.facil.files.http.dto.response.FileResponse;
 import com.rota.facil.files.http.mappers.FileMapper;
+import com.rota.facil.files.persistence.entities.FileEntity;
 import com.rota.facil.files.persistence.entities.InstitutionFilesEntity;
 import com.rota.facil.files.persistence.repositories.InstitutionFilesRepository;
 import com.rota.facil.files.storage.FileStorage;
@@ -20,6 +22,7 @@ import java.util.UUID;
 @UseCase
 @RequiredArgsConstructor
 public class UploadInstitutionPhotoUseCase {
+    private final FindFileByIdHelper findFileByIdHelper;
     private final FindInstitutionByIdHelper findInstitutionByIdHelper;
     private final ValidateImageHelper validateImageHelper;
     private final InstitutionFilesRepository institutionFilesRepository;
@@ -55,5 +58,21 @@ public class UploadInstitutionPhotoUseCase {
         this.fileStorage.upload(file, saved.getObjectKey());
 
         return this.fileMapper.map(saved);
+    }
+
+    public void execute(UUID institutionPhotoId, UUID institutionId, UserEntity currentUser) {
+        FileEntity institutionFileFound = this.findFileByIdHelper.execute(institutionPhotoId, currentUser.getPrefecture().getId());
+        InstitutionEntity institutionFound = this.findInstitutionByIdHelper.execute(institutionId, currentUser.getPrefecture().getId());
+
+        InstitutionFilesEntity preSavedInstitutionFile = InstitutionFilesEntity
+                .builder()
+                .file(institutionFileFound)
+                .institution(institutionFound)
+                .build();
+
+        preSavedInstitutionFile.setFileCategory(FileCategory.INSTITUTION_PHOTO);
+        this.fileStorage.moveObject(preSavedInstitutionFile.getObjectKey(), preSavedInstitutionFile.generateObjectKey());
+
+        this.institutionFilesRepository.save(preSavedInstitutionFile);
     }
 }

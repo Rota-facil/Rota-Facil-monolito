@@ -14,32 +14,33 @@ public interface BoardPointFilesRepository extends JpaRepository<BoardPointFiles
     @Query("""
         SELECT bf FROM BoardPointFilesEntity bf
         INNER JOIN bf.boardPoint b
-        INNER JOIN bf.prefecture p
+        INNER JOIN bf.file f
+        INNER JOIN f.prefecture p
         WHERE bf.id = :fileId
         AND b.id = :boardPointId
         AND p.id = :prefectureId
-        AND bf.fileCategory = :fileCategory
-        ORDER BY bf.createdAt DESC
+        AND bf.file.fileCategory = :fileCategory
+        ORDER BY f.createdAt DESC
     """)
     Optional<BoardPointFilesEntity> findByIdAndBoardPointIdAndPrefectureAndFileCategory(@Param(value = "fileId") UUID fileId, @Param(value = "boardPointId") UUID boardPointId, @Param(value = "prefectureId") UUID prefectureId, @Param(value = "fileCategory") FileCategory fileCategory);
 
     @Query("""
         SELECT bf FROM BoardPointFilesEntity bf
         INNER JOIN bf.boardPoint b
-        INNER JOIN bf.prefecture p
+        INNER JOIN bf.file.prefecture p
         WHERE b.id = :boardPointId
         AND p.id = :prefectureId
-        AND bf.fileCategory = :fileCategory 
+        AND bf.file.fileCategory = :fileCategory
     """)
     List<BoardPointFilesEntity> findAllByBoardPointIdAndPrefectureIdAndFileCategory(@Param(value = "boardPointId") UUID boardPointId, @Param(value = "prefectureId") UUID prefectureId, @Param(value = "fileCategory") FileCategory fileCategory);
 
     @Query("""
         SELECT bf FROM BoardPointFilesEntity bf
         INNER JOIN bf.boardPoint b
-        INNER JOIN bf.prefecture p
+        INNER JOIN bf.file.prefecture p
         WHERE b.id = :boardPointId
         AND p.id = :prefectureId
-        AND bf.fileCategory = :fileCategory
+        AND bf.file.fileCategory = :fileCategory
     """)
     Optional<BoardPointFilesEntity> findByBoardPointIdAndPrefectureIdAndFileCategory(@Param(value = "boardPointId") UUID boardPointId, @Param(value = "prefectureId") UUID prefectureId, @Param(value = "fileCategory") FileCategory fileCategory);
 }

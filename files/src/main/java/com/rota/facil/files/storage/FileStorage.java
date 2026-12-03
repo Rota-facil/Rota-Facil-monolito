@@ -8,4 +8,5 @@ public interface FileStorage {
     void upload(MultipartFile file, String objectKey);
     String createTemporaryUrl(String objectKey);
     void delete(String objectKey);
+    void moveObject(String sourcePath, String destinationPath);
 }
