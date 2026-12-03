@@ -46,12 +46,13 @@ public class BoardPointFilesEntity implements FileComposition {
         return created;
     }
 
-    public void generateObjectKey() {
+    public String generateObjectKey() {
         this.file.setObjectKey(
                 this.file.getFileCategory().name().toLowerCase() + "/"
                         + this.file.getPrefecture().getName() + "_" + this.file.getPrefecture().getId() + "/"
                         + this.boardPoint.getName() + "_" + this.boardPoint.getId() + "/"
                         + this.file.getOriginalFilename() + "_" + UUID.randomUUID()
         );
+        return this.file.getObjectKey();
     }
 }

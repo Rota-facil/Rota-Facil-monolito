@@ -1,9 +1,13 @@
 package com.rota.facil.files.business.useCases.vehicles;
 
+import com.rota.facil.files.business.helpers.FindFileByIdHelper;
 import com.rota.facil.files.business.helpers.FindVehiclePhotoByIdHelper;
 import com.rota.facil.files.business.helpers.ValidateImageHelper;
+import com.rota.facil.files.domain.enums.FileCategory;
 import com.rota.facil.files.http.dto.response.FileResponse;
+import com.rota.facil.files.http.exceptions.FileNotFoundException;
 import com.rota.facil.files.http.mappers.FileMapper;
+import com.rota.facil.files.persistence.entities.FileEntity;
 import com.rota.facil.files.persistence.entities.VehicleFilesEntity;
 import com.rota.facil.files.persistence.repositories.VehicleFilesRepository;
 import com.rota.facil.files.storage.FileStorage;
@@ -21,9 +25,10 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class UpdateVehiclePhotoUseCase {
     private final FindVehicleByIdHelper findVehicleByIdHelper;
+    private final FindFileByIdHelper findFileByIdHelper;
     private final FindVehiclePhotoByIdHelper findVehiclePhotoByIdHelper;
     private final ValidateImageHelper validateImageHelper;
-    private final VehicleFilesRepository fileRepository;
+    private final VehicleFilesRepository vehicleFilesRepository;
     private final FileStorage fileStorage;
     private final FileMapper fileMapper;
 
@@ -44,7 +49,36 @@ public class UpdateVehiclePhotoUseCase {
         photo.update(newPhoto.getOriginalFilename(), newPhoto.getContentType(), newPhoto.getSize());
         fileStorage.upload(newPhoto, photo.getObjectKey());
 
-        VehicleFilesEntity updated = fileRepository.save(photo);
+        VehicleFilesEntity updated = vehicleFilesRepository.save(photo);
         return fileMapper.map(updated);
+    }
+
+    @Transactional
+    public FileResponse execute(
+            UUID vehicleId,
+            UUID newPhotoId,
+            UserEntity currentUser
+    ) {
+        VehicleEntity vehicleFound = this.findVehicleByIdHelper.execute(vehicleId, currentUser.getPrefecture().getId());
+        FileEntity newfileFound = this.findFileByIdHelper.execute(newPhotoId, currentUser.getPrefecture().getId());
+
+        VehicleFilesEntity oldVehiclePhotoFound = this.vehicleFilesRepository.findPhotoByVehicleIdAndPrefectureId(vehicleId, currentUser.getPrefecture().getId())
+                .orElse(null);
+
+        if (oldVehiclePhotoFound != null) {
+            this.fileStorage.delete(oldVehiclePhotoFound.getObjectKey());
+            this.vehicleFilesRepository.delete(oldVehiclePhotoFound);
+        }
+
+        VehicleFilesEntity newVehiclePhoto = VehicleFilesEntity
+                .builder()
+                .vehicle(vehicleFound)
+                .file(newfileFound)
+                .build();
+
+        newVehiclePhoto.setFileCategory(FileCategory.VEHICLE_PHOTO);
+        this.fileStorage.moveObject(newVehiclePhoto.getObjectKey(), newVehiclePhoto.generateObjectKey());
+
+        return this.fileMapper.map(this.vehicleFilesRepository.save(newVehiclePhoto));
     }
 }

@@ -18,7 +18,7 @@ public class ListProfilePIcUsersUseCase {
     private final FileMapper fileMapper;
 
     public List<FileUsersResponse> execute(UserEntity currentUser, ListProfilePicUsersRequest request) {
-        return this.fileRepository.findAllByPrefectureIdAndUsersId(currentUser.getPrefecture().getId(), request.usersId())
+        return this.fileRepository.findAllProfilePicsByPrefectureIdAndUsersId(currentUser.getPrefecture().getId(), request.usersId())
                 .stream()
                 .map(this.fileMapper::mapWithUsers)
                 .toList();

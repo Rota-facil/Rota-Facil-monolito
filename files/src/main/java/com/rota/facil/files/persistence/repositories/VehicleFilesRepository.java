@@ -33,4 +33,14 @@ public interface VehicleFilesRepository extends JpaRepository<VehicleFilesEntity
         AND vf.file.fileCategory = :fileCategory
     """)
     List<VehicleFilesEntity> findAllByVehicleIdAndPrefectureIdAndFileCategory(@Param(value = "vehicleId") UUID vehicleId, @Param(value = "prefectureId") UUID prefectureId, @Param(value = "fileCategory") FileCategory fileCategory);
+
+    @Query("""
+        SELECT vf FROM VehicleFilesEntity vf
+        INNER JOIN vf.vehicle v
+        INNER JOIN vf.file f
+        INNER JOIN f.prefecture p
+        WHERE v.id = :vehicleId
+        AND p.id = :prefectureId
+    """)
+    Optional<VehicleFilesEntity> findPhotoByVehicleIdAndPrefectureId(@Param(value = "vehicleId") UUID vehicleId, @Param(value = "prefectureId") UUID prefectureId);
 }

@@ -65,11 +65,12 @@ public class FileEntity {
         return fileCreated;
     }
 
-    public void generateObjectKey() {
+    public String generateObjectKey() {
         switch (fileCategory) {
             case CNH, ENROLLMENT_CERTIFICATE, PROFILE_PIC:  this.objectKey = this.fileCategory.name().toLowerCase() + "/" + this.prefecture.getName() + "_" + this.prefecture.getId() + "/" + this.creator.getEmail() + "_" + this.creator.getId() + "/" + this.originalFilename + "_" + UUID.randomUUID();
             case GENERIC_FILE: this.objectKey = this.fileCategory.name().toLowerCase() + "/" + this.prefecture.getName() + "_" + this.prefecture.getId() +  "/" + this.originalFilename + "_" + UUID.randomUUID();
         }
+        return this.objectKey;
     }
 
     public static String generateObjectKeyForProfilePic(String originalFilename, String prefecture, String userEmail, FileCategory fileCategory) {

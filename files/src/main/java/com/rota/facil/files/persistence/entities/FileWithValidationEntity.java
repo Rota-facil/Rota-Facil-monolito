@@ -43,8 +43,8 @@ public class FileWithValidationEntity implements FileComposition {
         return this.validationStatus.equals(FileValidationStatus.REJECTED);
     }
 
-    public void generateObjectKey() {
-        this.file.generateObjectKey();
+    public String generateObjectKey() {
+        return this.file.generateObjectKey();
     }
 
     @Override

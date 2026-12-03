@@ -2,6 +2,7 @@ package com.rota.facil.files.persistence.repositories;
 
 import com.rota.facil.files.domain.enums.FileCategory;
 import com.rota.facil.files.persistence.entities.InstitutionFilesEntity;
+import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -47,4 +48,14 @@ public interface InstitutionFilesRepository extends JpaRepository<InstitutionFil
         ORDER BY f.createdAt DESC
     """)
     Optional<InstitutionFilesEntity> findByInstitutionIdAndPrefectureIdAndFileCategory(@Param(value = "institutionId") UUID institutionId, @Param(value = "prefectureId") UUID prefectureId, @Param(value = "fileCategory") FileCategory fileCategory);
+
+    @Query("""
+        SELECT if FROM InstitutionFilesEntity if
+        INNER JOIN if.institution i
+        INNER JOIN if.file f
+        INNER JOIN f.prefecture p
+        WHERE i.id = :institutionId
+        AND p.id = :prefectureId
+    """)
+    Optional<InstitutionFilesEntity> findPhotoByInstitutionIdAndPrefectureId(@Param(value = "institutionId") UUID institutionId, @Param(value = "prefectureId") UUID prefectureId);
 }
