@@ -18,6 +18,7 @@ public interface VehicleRepository extends JpaRepository<VehicleEntity, UUID> {
     long countByPrefectureIdAndActiveTrue(UUID prefectureId);
     Optional<VehicleEntity> findByIdAndPrefectureId(UUID id, UUID prefectureId);
     Optional<VehicleEntity> findByIdAndPrefectureIdAndActiveTrue(UUID id, UUID prefectureId);
+    Optional<VehicleEntity> findByPlateIgnoreCaseAndPrefectureIdAndActiveTrue(String plate, UUID prefectureId);
     Optional<VehicleEntity> findByDriverIdAndActiveTrue(UUID driverId);
     List<VehicleEntity> findAllByPrefectureIdAndActiveTrue(UUID prefectureId);
 

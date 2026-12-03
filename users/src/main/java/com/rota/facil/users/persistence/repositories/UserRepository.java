@@ -51,6 +51,12 @@ public interface UserRepository extends JpaRepository<UserEntity, UUID> {
     """)
     Optional<UserEntity> findDriverByIdAndPrefectureIdActive(@Param(value = "userId") UUID userId, @Param(value = "prefectureId") UUID prefectureId);
 
+    Optional<UserEntity> findFirstByNameIgnoreCaseAndPrefectureIdAndActiveTrueAndRole(
+            String name,
+            UUID prefectureId,
+            Role role
+    );
+
     @Query("""
         SELECT COUNT(u) FROM UserEntity u
         WHERE u.cpf = :cpf

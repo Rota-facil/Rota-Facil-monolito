@@ -34,7 +34,7 @@ public class AnswerRadarQuestionUseCase {
 
         RadarAgentRequest intelligenceRequest = new RadarAgentRequest(
                 request.question(),
-                request.previousResponseId(),
+                null,
                 uploadedFiles.stream()
                         .map(file -> new RadarAgentFileRequest(file.getId(), file.getOriginalFilename()))
                         .toList(),
