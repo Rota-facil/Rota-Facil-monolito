@@ -1,4 +1,16 @@
 package com.rota.facil.mcp.http.dto.response.trips;
 
-public record McpTripStatusResponse() {
+import com.rota.facil.journey.domain.Delay;
+import com.rota.facil.journey.domain.Progress;
+
+import java.time.LocalDateTime;
+import java.util.UUID;
+
+public record McpTripStatusResponse(
+        UUID id,
+        Progress progress,
+        Delay delay,
+        String description,
+        LocalDateTime createdAt
+) {
 }

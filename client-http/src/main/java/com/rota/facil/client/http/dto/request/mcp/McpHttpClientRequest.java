@@ -8,6 +8,9 @@ public record McpHttpClientRequest(
         String model,
         String input,
         boolean store,
-        List<McpHttpClientToolsRequest> tools
+        List<McpHttpClientToolsRequest> tools,
+
+        @JsonProperty(value = "previous_response_id")
+        String previousResponseId
 ) {
 }

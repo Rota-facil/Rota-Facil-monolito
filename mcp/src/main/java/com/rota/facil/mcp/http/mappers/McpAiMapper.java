@@ -36,7 +36,8 @@ public class McpAiMapper {
                                 tunnelId,
                                 accessToken,
                                 "never"
-                        )
-        ));
+                        )),
+                (request.previousResponseId() != null) ? request.previousResponseId() : null
+        );
     }
 }

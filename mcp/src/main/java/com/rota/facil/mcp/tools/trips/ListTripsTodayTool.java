@@ -2,6 +2,8 @@ package com.rota.facil.mcp.tools.trips;
 
 import com.rota.facil.journey.business.useCases.trips.ListTripsTodayUseCase;
 import com.rota.facil.journey.http.dto.response.trips.TripResponse;
+import com.rota.facil.mcp.http.dto.response.trips.McpTripResponse;
+import com.rota.facil.mcp.http.mappers.McpTripMapper;
 import com.rota.facil.security.business.helpers.FetchAuthenticatedUserPropertiesHelper;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
@@ -16,12 +18,13 @@ import org.springframework.stereotype.Component;
 public class ListTripsTodayTool {
     private final ListTripsTodayUseCase listTripsTodayUseCase;
     private final FetchAuthenticatedUserPropertiesHelper fetchAuthenticatedUserPropertiesHelper;
+    private final McpTripMapper mcpTripMapper;
 
     @McpTool(
             name = "list_trips_today",
             description = "listar de forma paginada as viagens do dia de hoje"
     )
-    public Page<TripResponse> execute(
+    public Page<McpTripResponse> execute(
             @McpToolParam(description = "número da página solicitada que por padrao é 0 se não for informada", required = false)
             Integer page,
 
@@ -32,6 +35,8 @@ public class ListTripsTodayTool {
         size = (size == null) ? 10 : size;
 
         UserEntity currentUser = this.fetchAuthenticatedUserPropertiesHelper.execute();
-        return this.listTripsTodayUseCase.execute(currentUser, PageRequest.of(page, size));
+        return this.listTripsTodayUseCase.execute(currentUser, PageRequest.of(page, size))
+                .map(this.mcpTripMapper::map)
+                ;
     }
 }

@@ -476,7 +476,7 @@ Helpers encapsulam operações menores e reutilizáveis, por exemplo localizar r
 
 ### DTOs e mappers
 
-Controllers recebem requests e devolvem responses. Entidades JPA não deveriam ser o contrato público da API. Mappers como `RouteMapper`, `TripMapper`, `UserMapper`, `InstitutionMapper` e `FileMapper` fazem a conversão.
+Controllers recebem requests e devolvem responses. Entidades JPA não deveriam ser o contrato público da API. Mappers como `RouteMapper`, `TripMapper`, `UserMapper`, `McpInstitutionMapper` e `FileMapper` fazem a conversão.
 
 ### Eventos internos
 
