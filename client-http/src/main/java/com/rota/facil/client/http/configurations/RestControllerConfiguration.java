@@ -1,7 +1,6 @@
 package com.rota.facil.client.http.configurations;
 
 import com.rota.facil.client.http.controllers.IntelligenceHttpClient;
-import com.rota.facil.client.http.controllers.McpAiHttpClient;
 import com.rota.facil.client.http.controllers.OSRMHttpClient;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -24,11 +23,11 @@ public class RestControllerConfiguration {
     @Value(value = "${osrm.base.url}")
     private String osrmBaseUrl;
 
-    @Value(value = "${mcp.ai.base.url}")
-    private String mcpAiBaseUrl;
-
     @Value(value = "${control.plane.api.key}")
     private String mcpAiApiKey;
+
+    @Value(value = "${intelligence.internal.api.key}")
+    private String intelligenceInternalApiKey;
 
     @Bean
     public IntelligenceHttpClient intelligenceController(RestClient.Builder restClientBuilder, ObjectMapper objectMapper) {
@@ -40,6 +39,7 @@ public class RestControllerConfiguration {
                 .baseUrl(intelligenceBaseUrl)
                 .requestFactory(requestFactory)
                 .defaultHeader("Content-Type", "application/json")
+                .defaultHeader("X-Internal-Api-Key", intelligenceInternalApiKey)
                 .defaultStatusHandler(status -> status.is4xxClientError(), (request, response) -> {
                     String body = StreamUtils.copyToString(response.getBody(), StandardCharsets.UTF_8);
                     String message = extractErrorMessage(body, objectMapper);
@@ -79,31 +79,6 @@ public class RestControllerConfiguration {
                 .build();
 
         return proxyFactory.createClient(OSRMHttpClient.class);
-    }
-
-    @Bean
-    public McpAiHttpClient mcpAiHttpClient(RestClient.Builder restClientBuilder, ObjectMapper objectMapper) {
-        SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(10 * 1000);
-        requestFactory.setReadTimeout(660 * 1000);
-
-        RestClient restClient = restClientBuilder
-                .requestFactory(requestFactory)
-                .defaultHeader("Content-Type", "application/json")
-                .baseUrl(mcpAiBaseUrl)
-                .defaultStatusHandler(status -> status.is4xxClientError(), (request, response) -> {
-                    String body = StreamUtils.copyToString(response.getBody(), StandardCharsets.UTF_8);
-                    String message = extractErrorMessage(body, objectMapper);
-                    int statusCode = response.getStatusCode().value();
-                    throw new RuntimeException(message);
-                })
-                .build();
-
-        HttpServiceProxyFactory proxyFactory =HttpServiceProxyFactory
-                .builderFor(RestClientAdapter.create(restClient))
-                .build();
-
-        return proxyFactory.createClient(McpAiHttpClient.class);
     }
 
     private String extractErrorMessage(String body, ObjectMapper objectMapper) {
