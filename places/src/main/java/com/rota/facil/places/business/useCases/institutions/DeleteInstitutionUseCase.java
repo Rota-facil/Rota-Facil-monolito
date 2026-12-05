@@ -4,6 +4,7 @@ import com.rota.facil.places.business.helpers.institutions.FindInstitutionByIdHe
 import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.places.persistence.repositories.InstitutionRepository;
 import com.rota.facil.messaging.events.internal.ValidateInstitutionDeactivationEvent;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,5 +31,11 @@ public class DeleteInstitutionUseCase {
 
         institution.deactivate();
         institutionRepository.save(institution);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "DELETE", "INSTITUTION", institution.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Instituição desativada", java.util.Map.of("active", true),
+                java.util.Map.of("active", false), java.util.List.of("active")
+        ));
     }
 }

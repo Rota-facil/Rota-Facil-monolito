@@ -8,8 +8,10 @@ import com.rota.facil.vehicles.http.dto.request.vehicles.CreateVehicleRequest;
 import com.rota.facil.vehicles.http.dto.response.vehicles.CreateVehicleResponse;
 import com.rota.facil.vehicles.persistence.mappers.VehicleMapper;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
+import org.springframework.context.ApplicationEventPublisher;
 
 @UseCase
 @RequiredArgsConstructor
@@ -17,6 +19,7 @@ public class CreateVehicleUseCase {
     private final UserRepository userRepository;
     private final VehicleRepository vehicleRepository;
     private final VehicleMapper vehicleMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CreateVehicleResponse execute(CreateVehicleRequest request, UserEntity currentUser) {
         VehicleEntity preSaved = this.vehicleMapper.map(request);
@@ -32,6 +35,13 @@ public class CreateVehicleUseCase {
             preSaved.setDriver(driverFound);
         }
 
-        return this.vehicleMapper.map(this.vehicleRepository.save(preSaved));
+        VehicleEntity saved = this.vehicleRepository.save(preSaved);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "CREATE", "VEHICLE", saved.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Veículo criado", java.util.Map.of(), java.util.Map.of("active", saved.isActive()),
+                java.util.List.of("active")
+        ));
+        return this.vehicleMapper.map(saved);
     }
 }

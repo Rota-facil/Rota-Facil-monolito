@@ -17,11 +17,13 @@ import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.places.persistence.repositories.BoardPointRepository;
 import com.rota.facil.places.persistence.repositories.InstitutionRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import com.rota.facil.places.http.exceptions.BoardPointNotFoundException;
 import com.rota.facil.places.http.exceptions.InstitutionNotFoundException;
 import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -38,6 +40,7 @@ public class CreateRouteUseCase {
     private final InstitutionRepository institutionRepository;
     private final BoardPointRepository boardPointRepository;
     private final RouteMapper routeMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public RouteResponse execute(UserEntity currentUser, CreateRouteRequest request) {
         RouteEntity preSaved = this.routeMapper.map(request);
@@ -55,6 +58,13 @@ public class CreateRouteUseCase {
         this.createRouteRecurringHelper.execute(saved, request.vehicles());
 
         if (saved.getDaysOfWeek().contains(DaysOfWeek.getFromValueDay(LocalDate.now().getDayOfWeek().getValue()))) this.createTrips(saved);
+
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "CREATE", "ROUTE", saved.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Rota criada", java.util.Map.of(), java.util.Map.of("active", saved.getActive()),
+                java.util.List.of("active")
+        ));
 
         return this.routeMapper.map(saved);
     }

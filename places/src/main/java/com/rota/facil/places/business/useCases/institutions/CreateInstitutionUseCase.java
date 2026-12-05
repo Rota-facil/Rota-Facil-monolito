@@ -6,7 +6,9 @@ import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.places.persistence.mappers.InstitutionMapper;
 import com.rota.facil.places.persistence.repositories.InstitutionRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
@@ -18,6 +20,7 @@ import com.rota.facil.annotations.UseCase;
 public class CreateInstitutionUseCase {
     private final InstitutionRepository institutionRepository;
     private final InstitutionMapper institutionMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public CreateInstitutionResponse execute(CreateInstitutionRequest request, UserEntity currentUser) {
         InstitutionEntity preSaved = this.institutionMapper.map(request);
@@ -27,6 +30,13 @@ public class CreateInstitutionUseCase {
         preSaved.setGeom(point);
         preSaved.setPrefectureId(currentUser.getPrefecture().getId());
 
-        return this.institutionMapper.map(this.institutionRepository.save(preSaved));
+        InstitutionEntity saved = this.institutionRepository.save(preSaved);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "CREATE", "INSTITUTION", saved.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Instituição criada", java.util.Map.of(), java.util.Map.of("active", saved.getActive()),
+                java.util.List.of("active")
+        ));
+        return this.institutionMapper.map(saved);
     }
 }

@@ -10,7 +10,9 @@ import com.rota.facil.users.http.dto.response.users.UserResponse;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.mappers.UserMapper;
 import com.rota.facil.users.persistence.repositories.UserRepository;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -23,6 +25,7 @@ public class UpdateDriverUseCase {
     private final ValidateEmailHelper validateEmailHelper;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public UserResponse execute(
@@ -44,6 +47,12 @@ public class UpdateDriverUseCase {
         }
 
         driver.update(data);
-        return userMapper.map(userRepository.save(driver));
+        UserEntity saved = userRepository.save(driver);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "UPDATE", "USER", saved.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Motorista atualizado", java.util.Map.of(), java.util.Map.of(), java.util.List.of()
+        ));
+        return userMapper.map(saved);
     }
 }

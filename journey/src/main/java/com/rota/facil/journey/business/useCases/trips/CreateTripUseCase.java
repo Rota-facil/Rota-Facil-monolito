@@ -10,9 +10,11 @@ import com.rota.facil.journey.persistence.mappers.TripMapper;
 import com.rota.facil.journey.persistence.repositories.TripRepository;
 import com.rota.facil.journey.persistence.repositories.RouteRecurringRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
+import org.springframework.context.ApplicationEventPublisher;
 
 @UseCase
 @RequiredArgsConstructor
@@ -21,6 +23,7 @@ public class CreateTripUseCase {
     private final TripRepository tripRepository;
     private final RouteRecurringRepository routeRecurringRepository;
     private final TripMapper tripMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public TripResponse execute(UserEntity currentUser, CreateTripRequest request) {
         VehicleEntity validVehicleForTripFound = this.routeRecurringRepository.findVehicleByVehicleIdAndRouteId(request.vehicleId(), request.routeId())
@@ -40,6 +43,12 @@ public class CreateTripUseCase {
                         .build()
         );
 
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "CREATE", "TRIP", newTripAdded.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Viagem criada", java.util.Map.of(), java.util.Map.of("active", newTripAdded.isActive()),
+                java.util.List.of("active")
+        ));
         return tripMapper.map(newTripAdded);
     }
 

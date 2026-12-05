@@ -6,8 +6,10 @@ import com.rota.facil.places.persistence.entitites.BoardPointEntity;
 import com.rota.facil.places.persistence.mappers.BoardPointMapper;
 import com.rota.facil.places.persistence.repositories.BoardPointRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import com.rota.facil.annotations.UseCase;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -19,6 +21,7 @@ import org.locationtech.jts.geom.PrecisionModel;
 public class CreateBoardPointUseCase {
     private final BoardPointRepository boardPointRepository;
     private final BoardPointMapper boardPointMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
 
     public CreateBoardPointResponse execute(CreateBoardPointRequest request, UserEntity currentUser) {
@@ -29,6 +32,13 @@ public class CreateBoardPointUseCase {
         preSaved.setPrefectureId(currentUser.getPrefecture().getId());
         preSaved.setGeom(point);
 
-        return this.boardPointMapper.map(this.boardPointRepository.save(preSaved));
+        BoardPointEntity saved = this.boardPointRepository.save(preSaved);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "CREATE", "BOARD_POINT", saved.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Ponto de embarque criado", java.util.Map.of(),
+                java.util.Map.of("active", saved.getActive()), java.util.List.of("active")
+        ));
+        return this.boardPointMapper.map(saved);
     }
 }

@@ -9,8 +9,10 @@ import com.rota.facil.vehicles.http.dto.request.vehicles.UpdateVehicleRequest;
 import com.rota.facil.vehicles.http.dto.response.vehicles.UpdateVehicleResponse;
 import com.rota.facil.vehicles.persistence.mappers.VehicleMapper;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
@@ -21,6 +23,7 @@ public class UpdateVehicleUseCase {
     private final FindDriverForVehicleUpdateHelper findDriverForVehicleUpdateHelper;
     private final VehicleRepository vehicleRepository;
     private final VehicleMapper vehicleMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public UpdateVehicleResponse execute(UUID vehicleId, UpdateVehicleRequest request, UserEntity currentUser) {
@@ -30,6 +33,12 @@ public class UpdateVehicleUseCase {
         UpdateVehicleData updateData = vehicleMapper.map(request, driver);
         vehicle.update(updateData);
 
-        return vehicleMapper.mapToUpdateResponse(vehicleRepository.save(vehicle));
+        VehicleEntity saved = vehicleRepository.save(vehicle);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "UPDATE", "VEHICLE", saved.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Veículo atualizado", java.util.Map.of(), java.util.Map.of(), java.util.List.of()
+        ));
+        return vehicleMapper.mapToUpdateResponse(saved);
     }
 }

@@ -19,10 +19,12 @@ import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.places.persistence.repositories.BoardPointRepository;
 import com.rota.facil.places.persistence.repositories.InstitutionRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -38,6 +40,7 @@ public class UpdateRouteUseCase {
     private final VehicleRepository vehicleRepository;
     private final RouteRepository routeRepository;
     private final RouteMapper routeMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public RouteResponse execute(UserEntity currentUser, UpdateRouteRequest request, UUID routeId) {
@@ -89,6 +92,11 @@ public class UpdateRouteUseCase {
         routeFound.setDaysOfWeek(new HashSet<>(request.daysOfWeek()));
 
         RouteEntity routeSaved = this.routeRepository.save(routeFound);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "UPDATE", "ROUTE", routeSaved.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Rota atualizada", java.util.Map.of(), java.util.Map.of(), java.util.List.of()
+        ));
         return this.routeMapper.map(routeSaved);
     }
 

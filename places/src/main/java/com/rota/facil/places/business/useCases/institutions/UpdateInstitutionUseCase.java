@@ -8,8 +8,10 @@ import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.places.persistence.mappers.InstitutionMapper;
 import com.rota.facil.places.persistence.repositories.InstitutionRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -20,6 +22,7 @@ public class UpdateInstitutionUseCase {
     private final FindInstitutionByIdHelper findInstitutionByIdHelper;
     private final InstitutionRepository institutionRepository;
     private final InstitutionMapper institutionMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public InstitutionResponse execute(UUID institutionId, UpdateInstitutionRequest request, UserEntity currentUser) {
@@ -31,6 +34,12 @@ public class UpdateInstitutionUseCase {
 
         institution.update(updateData);
 
-        return institutionMapper.mapToResponse(institutionRepository.save(institution));
+        InstitutionEntity saved = institutionRepository.save(institution);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "UPDATE", "INSTITUTION", saved.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Instituição atualizada", java.util.Map.of(), java.util.Map.of(), java.util.List.of()
+        ));
+        return institutionMapper.mapToResponse(saved);
     }
 }

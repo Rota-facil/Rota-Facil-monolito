@@ -4,6 +4,7 @@ import com.rota.facil.places.business.helpers.boardpoints.FindBoardPointByIdHelp
 import com.rota.facil.places.persistence.entitites.BoardPointEntity;
 import com.rota.facil.places.persistence.repositories.BoardPointRepository;
 import com.rota.facil.messaging.events.internal.ValidateBoardPointDeactivationEvent;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -30,5 +31,11 @@ public class DeleteBoardPointUseCase {
 
         boardPoint.deactivate();
         boardPointRepository.save(boardPoint);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "DELETE", "BOARD_POINT", boardPoint.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Ponto de embarque desativado", java.util.Map.of("active", true),
+                java.util.Map.of("active", false), java.util.List.of("active")
+        ));
     }
 }

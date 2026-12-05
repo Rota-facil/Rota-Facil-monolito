@@ -2,6 +2,7 @@ package com.rota.facil.users.business.useCases.admin;
 
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.messaging.events.internal.DriverCreatedEvent;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import com.rota.facil.prefectures.business.helpers.FetchPrefectureByIdHelper;
 import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
 import com.rota.facil.users.business.helpers.users.ValidateCpfHelper;
@@ -51,6 +52,12 @@ public class CreateDriverUseCase {
                 savedDriver.getEmail(),
                 driverPassword,
                 prefectureFound.getName()
+        ));
+        this.eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "CREATE", "USER", savedDriver.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Motorista criado", java.util.Map.of(), java.util.Map.of("active", savedDriver.getActive()),
+                java.util.List.of("active")
         ));
 
         return this.userMapper.map(savedDriver);
