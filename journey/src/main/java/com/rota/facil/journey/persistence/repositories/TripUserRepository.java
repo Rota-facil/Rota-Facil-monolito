@@ -12,11 +12,26 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface TripUserRepository extends JpaRepository<TripUserEntity, UUID> {
+    @Query("""
+        SELECT tu FROM TripUserEntity tu
+        JOIN FETCH tu.trip t
+        LEFT JOIN FETCH tu.student
+        LEFT JOIN FETCH tu.boardPoint
+        WHERE t.prefectureId = :prefectureId
+        AND t.createdAt BETWEEN :startDate AND :endDate
+        ORDER BY t.createdAt, t.name, tu.student.name
+    """)
+    List<TripUserEntity> findAllForDailyPresenceReport(
+            @Param("prefectureId") UUID prefectureId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate
+    );
     boolean existsByTripId(UUID tripId);
 
     List<TripUserEntity> findAllByTripId(UUID tripId);
