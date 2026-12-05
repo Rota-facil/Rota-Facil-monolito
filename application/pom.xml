@@ -20,6 +20,12 @@
     <dependencies>
         <dependency>
             <groupId>com.rota.facil</groupId>
+            <artifactId>audit</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.rota.facil</groupId>
             <artifactId>files</artifactId>
             <version>${project.version}</version>
         </dependency>

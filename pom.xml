@@ -35,6 +35,7 @@
 		<module>messaging</module>
         <module>client-http</module>
 		<module>mcp</module>
+		<module>audit</module>
 	</modules>
 	<scm>
 		<connection/>
