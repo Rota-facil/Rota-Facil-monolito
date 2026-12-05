@@ -12,6 +12,7 @@ import com.rota.facil.journey.persistence.entities.TripStatusEntity;
 import com.rota.facil.journey.persistence.mappers.TripMapper;
 import com.rota.facil.journey.persistence.repositories.TripRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
 import org.springframework.context.ApplicationEventPublisher;
@@ -54,6 +55,12 @@ public class CancelTripUseCase {
 
         TripEntity savedTrip = tripRepository.save(trip);
         this.eventPublisher.publishEvent(this.tripNotificationEventFactory.cancelled(savedTrip));
+        this.eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "UPDATE", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Viagem cancelada", java.util.Map.of("status", "IN_PROGRESS"),
+                java.util.Map.of("status", "CANCELLED"), java.util.List.of("status", "reasonOfCancellation")
+        ));
         return tripMapper.map(savedTrip);
     }
 }

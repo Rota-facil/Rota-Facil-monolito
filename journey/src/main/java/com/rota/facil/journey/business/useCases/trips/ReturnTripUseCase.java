@@ -13,7 +13,9 @@ import com.rota.facil.journey.persistence.repositories.TripRepository;
 import com.rota.facil.places.persistence.entitites.BoardPointEntity;
 import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.users.persistence.entities.UserEntity;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import com.rota.facil.annotations.UseCase;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,6 +33,7 @@ public class ReturnTripUseCase {
     private final RegisterIgnoredInstitutionsHelper registerIgnoredInstitutionsHelper;
     private final TripRepository tripRepository;
     private final TripMapper tripMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public TripResponse execute(UserEntity currentUser, UUID tripId) {
@@ -47,6 +50,13 @@ public class ReturnTripUseCase {
 
         this.generatePathTripNearestNeighborHelper.execute(institutionsToBeVisitInGoing, boardPointsToBeVisitInGoing, tripFound);
 
-        return this.tripMapper.map(this.tripRepository.save(tripFound));
+        TripEntity savedTrip = this.tripRepository.save(tripFound);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "TRIP_RETURN_STARTED", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Motorista iniciou a volta da viagem", java.util.Map.of("status", "RETURN_FINISHED"),
+                java.util.Map.of("status", "RETURN_STARTED"), java.util.List.of("status")
+        ));
+        return this.tripMapper.map(savedTrip);
     }
 }

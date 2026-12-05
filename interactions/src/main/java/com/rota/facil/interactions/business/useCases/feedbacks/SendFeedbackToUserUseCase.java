@@ -10,8 +10,10 @@ import com.rota.facil.interactions.persistence.mappers.FeedBackMapper;
 import com.rota.facil.users.http.exceptions.UserNotFoundExceptions;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
+import org.springframework.context.ApplicationEventPublisher;
 
 @UseCase
 @RequiredArgsConstructor
@@ -19,6 +21,7 @@ public class SendFeedbackToUserUseCase {
     private final UserRepository userRepository;
     private final FeedBackRepository feedBackRepository;
     private final FeedBackMapper feedBackMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public FeedBackResponse execute(UserEntity currentUser, SendFeedBackRequest request) {
         if (currentUser.getId().equals(request.receiverId())) throw new EvaluateYourSelfException();
@@ -39,6 +42,13 @@ public class SendFeedbackToUserUseCase {
 
         receiver.setScore(this.feedBackRepository.calculateMediaOfReceiverByUserId(receiver.getId()));
         this.userRepository.save(receiver);
+        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "FEEDBACK_SENT", "FEEDBACK", savedFeedback.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Usuário enviou feedback para outro usuário", java.util.Map.of(),
+                java.util.Map.of("receiverId", receiver.getId(), "note", request.note()),
+                java.util.List.of("feedback", "note")
+        ));
 
         return this.feedBackMapper.map(savedFeedback);
     }

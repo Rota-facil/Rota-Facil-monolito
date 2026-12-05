@@ -17,6 +17,7 @@ import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
+import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
 import org.springframework.context.ApplicationEventPublisher;
@@ -64,6 +65,12 @@ public class InitTripUseCase {
         this.userRepository.save(currentUser);
         TripEntity savedTrip = tripRepository.save(trip);
         this.eventPublisher.publishEvent(this.tripNotificationEventFactory.started(savedTrip));
+        this.eventPublisher.publishEvent(new AuditEventRequestedEvent(
+                "TRIP_STARTED", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
+                currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
+                "Motorista iniciou a ida da viagem", java.util.Map.of("status", "NOT_STARTED"),
+                java.util.Map.of("status", "STARTED"), java.util.List.of("status")
+        ));
         return tripMapper.map(savedTrip);
     }
 
