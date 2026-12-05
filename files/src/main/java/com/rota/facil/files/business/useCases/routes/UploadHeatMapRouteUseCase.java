@@ -3,6 +3,7 @@ package com.rota.facil.files.business.useCases.routes;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.files.domain.enums.FileCategory;
 import com.rota.facil.files.http.mappers.FileMapper;
+import com.rota.facil.files.http.dto.response.FileResponse;
 import com.rota.facil.files.persistence.entities.RouteFilesEntity;
 import com.rota.facil.files.persistence.repositories.RouteFilesRepository;
 import com.rota.facil.files.storage.FileStorage;
@@ -22,7 +23,7 @@ public class UploadHeatMapRouteUseCase {
     private final RouteFilesRepository fileRepository;
     private final FindRouteByIdHelper findRouteByIdHelper;
 
-    public void execute(UUID routeId, MultipartFile file, UserEntity currentUser) {
+    public FileResponse execute(UUID routeId, MultipartFile file, UserEntity currentUser) {
         RouteEntity routeFound = this.findRouteByIdHelper.execute(routeId);
 
         RouteFilesEntity heatMapRoute = RouteFilesEntity.newFile(
@@ -39,6 +40,6 @@ public class UploadHeatMapRouteUseCase {
 
         this.fileStorage.upload(file, saved.getObjectKey());
 
-        this.fileMapper.map(saved);
+        return this.fileMapper.map(saved);
     }
 }

@@ -20,6 +20,7 @@ public interface PrefectureApplicationMapper {
     default CreatePrefectureRequest mapToCreatePrefecture(PrefectureApplicationEntity entity) {
         return new CreatePrefectureRequest(
                 entity.getName(),
+                entity.getState(),
                 entity.getRegion(),
                 new PrefectureUserRequest(
                         entity.getResponsibleName(),

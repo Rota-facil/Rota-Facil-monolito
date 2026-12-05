@@ -39,6 +39,8 @@ public interface RouteRepository extends JpaRepository<RouteEntity, UUID> {
     """)
     Page<RouteEntity> findAllByPrefectureIdAndActive(@Param("prefectureId") UUID prefectureId, Pageable pageable);
 
+    Optional<RouteEntity> findFirstByNameIgnoreCaseAndPrefectureIdAndActiveTrue(String name, UUID prefectureId);
+
     long countByPrefectureIdAndActiveTrue(UUID prefectureId);
 
     @EntityGraph(value = """

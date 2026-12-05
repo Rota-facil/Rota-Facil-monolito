@@ -23,6 +23,7 @@ public class FetchPrefectureOverviewUseCase {
         return new PrefectureOverviewResponse(
                 prefecture.getId(),
                 prefecture.getName(),
+                prefecture.getUf(),
                 prefecture.getRegion(),
                 overview.activeUsers(),
                 overview.activeStudents(),

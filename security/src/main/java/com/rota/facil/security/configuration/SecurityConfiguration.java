@@ -2,12 +2,14 @@ package com.rota.facil.security.configuration;
 
 import com.rota.facil.security.business.useCases.auth.LoginWithGoogleSuccessUseCase;
 import com.rota.facil.security.filters.RotaFacilAuthenticationFilter;
+import com.rota.facil.security.filters.RotaFacilIntelligenceCommunicationFilter;
 import com.rota.facil.security.filters.RotaFacilUserEligibilityFilter;
 import com.rota.facil.security.service.RotaFacilUserDetailsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -39,6 +41,7 @@ public class SecurityConfiguration {
 
     private final RotaFacilUserDetailsService rotaFacilUserDetailsService;
     private final RotaFacilAuthenticationFilter rotaFacilAuthenticationFilter;
+    private final RotaFacilIntelligenceCommunicationFilter rotaFacilIntelligenceCommunicationFilter;
     private final RotaFacilUserEligibilityFilter rotaFacilUserEligibilityFilter;
     private final LoginWithGoogleSuccessUseCase loginWithGoogleSuccessUseCase;
 
@@ -52,6 +55,7 @@ public class SecurityConfiguration {
                         exception -> exception
                                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
                 )
+                .addFilterBefore(this.rotaFacilIntelligenceCommunicationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(this.rotaFacilAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(this.rotaFacilUserEligibilityFilter, RotaFacilAuthenticationFilter.class)
                 .authorizeHttpRequests(authorize -> authorize
@@ -90,6 +94,12 @@ public class SecurityConfiguration {
                                 .hasRole("ADMIN")
                             .requestMatchers(HttpMethod.POST, "/routes/heat-map/**")
                                 .authenticated()
+                            .requestMatchers(HttpMethod.POST, "/routes/*/interpreter")
+                                .hasRole("ADMIN")
+                            .requestMatchers(HttpMethod.GET, "/routes/*/interpretations")
+                                .hasRole("ADMIN")
+                            .requestMatchers(HttpMethod.DELETE, "/routes/*/interpretations/*")
+                                .hasRole("ADMIN")
 
                             .requestMatchers(HttpMethod.GET, "/vehicles", "/vehicles/**")
                                 .authenticated()
@@ -146,6 +156,10 @@ public class SecurityConfiguration {
                                 .hasRole("ADMIN")
                             .requestMatchers(HttpMethod.POST, "/files/heat-map/**")
                                 .authenticated()
+                            .requestMatchers(HttpMethod.GET, "/files/heat-map/**")
+                                .authenticated()
+                            .requestMatchers(HttpMethod.DELETE, "/files/heat-map/**")
+                                .authenticated()
                             .requestMatchers(HttpMethod.POST, "/files/institutions/**", "/files/board-points/**")
                                 .hasRole("ADMIN")
                             .requestMatchers(HttpMethod.PUT, "/files/institutions/**", "/files/board-points/**")
@@ -164,6 +178,15 @@ public class SecurityConfiguration {
                 )
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .build();
+    }
+
+    @Bean
+    public FilterRegistrationBean<RotaFacilIntelligenceCommunicationFilter>
+    intelligenceCommunicationFilterRegistration(RotaFacilIntelligenceCommunicationFilter filter) {
+        FilterRegistrationBean<RotaFacilIntelligenceCommunicationFilter> registration =
+                new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

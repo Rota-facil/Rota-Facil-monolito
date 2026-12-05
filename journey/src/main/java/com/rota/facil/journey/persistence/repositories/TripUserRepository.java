@@ -114,6 +114,9 @@ public interface TripUserRepository extends JpaRepository<TripUserEntity, UUID> 
             )
         FROM TripUserEntity tu
         INNER JOIN tu.boardPoint b
+        INNER JOIN tu.trip t
+        WHERE t.route.id = :routeId
+        AND t.actualStatus = com.rota.facil.journey.domain.Progress.RETURN_FINISHED
     """)
     List<PointRequest> findAllStudentsBoardPointsPointsSelectByRouteId(@Param(value = "routeId") UUID routeId);
 

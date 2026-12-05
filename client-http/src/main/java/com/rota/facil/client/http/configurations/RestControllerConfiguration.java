@@ -26,7 +26,7 @@ public class RestControllerConfiguration {
     @Value(value = "${control.plane.api.key}")
     private String mcpAiApiKey;
 
-    @Value(value = "${intelligence.internal.api.key}")
+    @Value(value = "${x.api.key.intelligence}")
     private String intelligenceInternalApiKey;
 
     @Bean

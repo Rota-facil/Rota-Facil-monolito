@@ -4,6 +4,9 @@ import com.rota.facil.journey.business.useCases.routes.*;
 import com.rota.facil.journey.http.dto.request.routes.CreateRouteRequest;
 import com.rota.facil.journey.http.dto.request.routes.UpdateRouteRequest;
 import com.rota.facil.journey.http.dto.response.routes.RouteResponse;
+import com.rota.facil.journey.http.dto.response.routes.RouteInterpretationResponse;
+import com.rota.facil.client.http.dto.request.heatMaps.PointRequest;
+import com.rota.facil.client.http.dto.response.heatMaps.HeatpMapResponse;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +32,10 @@ public class RouteController {
     private final UpdateRouteUseCase updateRouteUseCase;
     private final DeactivateRouteUseCase deactivateRouteUseCase;
     private final GenerateHeatMapRouteUseCase generateHeatMapRouteUseCase;
+    private final ListRouteHeatMapPointsUseCase listRouteHeatMapPointsUseCase;
+    private final GenerateRouteInterpretationUseCase generateRouteInterpretationUseCase;
+    private final ListRouteInterpretationsUseCase listRouteInterpretationsUseCase;
+    private final DeleteRouteInterpretationUseCase deleteRouteInterpretationUseCase;
 
     @PostMapping
     public ResponseEntity<RouteResponse> createRoute(
@@ -39,12 +46,45 @@ public class RouteController {
     }
 
     @PostMapping("/heat-map/{routeId}")
-    public ResponseEntity<Void> generateHeatMapRoute(
+    public ResponseEntity<HeatpMapResponse> generateHeatMapRoute(
             @PathVariable UUID routeId,
             @AuthenticationPrincipal UserEntity currentUser
     ) {
-        this.generateHeatMapRouteUseCase.execute(routeId, currentUser);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(generateHeatMapRouteUseCase.execute(routeId, currentUser));
+    }
+
+    @GetMapping("/heat-map/{routeId}/points")
+    public ResponseEntity<List<PointRequest>> listHeatMapPoints(
+            @PathVariable UUID routeId,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
+        return ResponseEntity.ok(listRouteHeatMapPointsUseCase.execute(routeId, currentUser));
+    }
+
+    @PostMapping("/{routeId}/interpreter")
+    public ResponseEntity<RouteInterpretationResponse> interpretRoute(
+            @PathVariable UUID routeId,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
+        return ResponseEntity.ok(generateRouteInterpretationUseCase.execute(routeId, currentUser));
+    }
+
+    @GetMapping("/{routeId}/interpretations")
+    public ResponseEntity<List<RouteInterpretationResponse>> listInterpretations(
+            @PathVariable UUID routeId,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
+        return ResponseEntity.ok(listRouteInterpretationsUseCase.execute(routeId, currentUser));
+    }
+
+    @DeleteMapping("/{routeId}/interpretations/{interpretationId}")
+    public ResponseEntity<Void> deleteInterpretation(
+            @PathVariable UUID routeId,
+            @PathVariable UUID interpretationId,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
+        deleteRouteInterpretationUseCase.execute(routeId, interpretationId, currentUser);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping

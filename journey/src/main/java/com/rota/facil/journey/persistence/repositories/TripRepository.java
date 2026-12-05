@@ -27,6 +27,21 @@ public interface TripRepository extends JpaRepository<TripEntity, UUID> {
 
     long countByPrefectureIdAndActualStatus(UUID prefectureId, Progress actualStatus);
 
+    @Query("""
+        SELECT t FROM TripEntity t
+        WHERE t.route.id = :routeId
+        AND t.prefectureId = :prefectureId
+        AND t.actualStatus IN (
+            com.rota.facil.journey.domain.Progress.RETURN_FINISHED,
+            com.rota.facil.journey.domain.Progress.CANCELLED
+        )
+        ORDER BY t.createdAt DESC
+    """)
+    List<TripEntity> findAllCompletedOrCancelledByRouteIdAndPrefectureId(
+            @Param("routeId") UUID routeId,
+            @Param("prefectureId") UUID prefectureId
+    );
+
     @Query(value = """
         SELECT t.* FROM trips_tb t
         WHERE t.trip_id = :tripId
