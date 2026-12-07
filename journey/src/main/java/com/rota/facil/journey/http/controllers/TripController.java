@@ -40,8 +40,7 @@ public class TripController {
     private final DeactivateTripUseCase deactivateTripUseCase;
     private final ListTripsTodayUseCase listTripsTodayUseCase;
     private final fetchTripWithDetailsUseCase fetchTripWithDetailsUseCase;
-    private final GeneratePathTripBrutForceHelper generatePathTripBrutForceHelper;
-    private final GeneratePathTripNearestNeighborHelper generatePathTripNearestNeighborHelper;
+    private final ProcessTripUseCase processTripUseCase;
 
     @PostMapping("/teste/forca")
     public ResponseEntity<Void> forca() {
@@ -52,6 +51,16 @@ public class TripController {
     @PostMapping("/teste/vizinhos")
     public ResponseEntity<Void> visinhos() {
 //        this.generatePathTripNearestNeighborHelper.execute();
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{tripId}/process")
+    public ResponseEntity<Void> process(
+            @PathVariable UUID tripId,
+            @RequestParam(value = "latitude") Double latitude,
+            @RequestParam(value = "longitue") Double longitude
+    ) {
+        this.processTripUseCase.execute(tripId, latitude, longitude);
         return ResponseEntity.ok().build();
     }
 

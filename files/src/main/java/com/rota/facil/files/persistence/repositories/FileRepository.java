@@ -43,5 +43,5 @@ public interface FileRepository extends JpaRepository<FileEntity, UUID> {
         AND c.active IS TRUE
         AND f.fileCategory = com.rota.facil.files.domain.enums.FileCategory.PROFILE_PIC
     """)
-    Optional<FileEntity> findAllProfilePicsByPrefectureIdAndUsersId(@Param(value = "prefectureId") UUID prefectureId, @Param(value = "usersId") List<UUID> usersId);
+    List<FileEntity> findAllProfilePicsByPrefectureIdAndUsersId(@Param(value = "prefectureId") UUID prefectureId, @Param(value = "usersId") List<UUID> usersId);
 }
