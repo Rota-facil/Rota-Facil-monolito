@@ -59,7 +59,7 @@ public class TripController {
     public ResponseEntity<Void> process(
             @PathVariable UUID tripId,
             @RequestParam(value = "latitude") Double latitude,
-            @RequestParam(value = "longitue") Double longitude
+            @RequestParam(value = "longitude") Double longitude
     ) {
         this.processTripUseCase.execute(tripId, latitude, longitude);
         return ResponseEntity.ok().build();
