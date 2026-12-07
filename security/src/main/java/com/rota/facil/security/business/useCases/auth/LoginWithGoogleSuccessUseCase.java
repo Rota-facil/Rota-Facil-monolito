@@ -104,6 +104,12 @@ public class LoginWithGoogleSuccessUseCase implements AuthenticationSuccessHandl
 
         if (user != null && user.getRole().equals(Role.ADMIN)) {
             String accessToken = jwtService.generateAccessToken(user);
+
+            UserTokenEntity findToken = this.findUserTokenByUserIdHelper.execute(user.getId());
+
+            findToken.setAccessToken(accessToken);
+            this.userTokenRepository.save(findToken);
+
             response.sendRedirect(WEB_BASE_URL + "/oauth2/callback?token=" + accessToken);
             return;
         }
