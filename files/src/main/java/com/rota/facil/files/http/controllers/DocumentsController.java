@@ -13,6 +13,7 @@ import com.rota.facil.files.http.dto.response.FileWithValidationResponse;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import io.swagger.v3.oas.annotations.Parameter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -33,7 +34,7 @@ public class DocumentsController {
     private final FetchCNHOfUserUseCase fetchCNHOfUserUseCase;
     private final UploadCnhForDriverUseCase uploadCnhForDriverUseCase;
 
-    @PostMapping("/enrollment-certificate")
+    @PostMapping(value = "/enrollment-certificate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<FileWithValidationResponse> uploadEnrollmentCertificate(
             @AuthenticationPrincipal UserEntity currentUser,
             @Parameter(required = true, description = "enrollment certificate")
@@ -57,7 +58,7 @@ public class DocumentsController {
         return ResponseEntity.ok(this.fetchEnrollmentCertificateOfUserUseCase.execute(currentUser, userId));
     }
 
-    @PostMapping("/cnh")
+    @PostMapping(value = "/cnh", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<FileWithValidationResponse> uploadCnh(
             @AuthenticationPrincipal UserEntity currentUser,
             @Parameter(required = true, description = "driver cnh")
@@ -67,7 +68,7 @@ public class DocumentsController {
         return ResponseEntity.ok(this.uploadCnhUseCase.execute(currentUser, file));
     }
 
-    @PostMapping("/cnh/drivers/{driverId}")
+    @PostMapping(value = "/cnh/drivers/{driverId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<FileWithValidationResponse> uploadCnhForDriver(
             @AuthenticationPrincipal UserEntity currentUser,
             @PathVariable UUID driverId,
