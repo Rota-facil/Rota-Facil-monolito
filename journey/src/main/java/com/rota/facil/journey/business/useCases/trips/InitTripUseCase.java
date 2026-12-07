@@ -65,6 +65,7 @@ public class InitTripUseCase {
         this.userRepository.save(currentUser);
         TripEntity savedTrip = tripRepository.save(trip);
         this.eventPublisher.publishEvent(this.tripNotificationEventFactory.started(savedTrip));
+        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.startedNotification(savedTrip));
         this.eventPublisher.publishEvent(new AuditEventRequestedEvent(
                 "TRIP_STARTED", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,

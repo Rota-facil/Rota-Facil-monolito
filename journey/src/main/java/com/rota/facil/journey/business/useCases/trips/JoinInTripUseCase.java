@@ -17,6 +17,8 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
+import com.rota.facil.messaging.events.internal.NotificationRecipient;
+import com.rota.facil.journey.business.helpers.trips.TripNotificationEventFactory;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
 import org.springframework.context.ApplicationEventPublisher;
@@ -31,6 +33,7 @@ public class JoinInTripUseCase {
     private final TripUserRepository tripUserRepository;
     private final TripUserMapper tripUserMapper;
     private final ApplicationEventPublisher eventPublisher;
+    private final TripNotificationEventFactory tripNotificationEventFactory;
 
     @Transactional
     public TripUserResponse execute(UUID tripId, UserEntity currentUser, JoinInTripRequest request) {
@@ -77,6 +80,8 @@ public class JoinInTripUseCase {
         this.tripRepository.save(tripFound);
 
         TripUserEntity savedTripUser = this.tripUserRepository.save(userJoinInTrip);
+        eventPublisher.publishEvent(this.tripNotificationEventFactory.studentJoined(
+                tripFound, new NotificationRecipient(currentUser.getId(), currentUser.getName())));
         eventPublisher.publishEvent(new AuditEventRequestedEvent(
                 "STUDENT_JOINED_TRIP", "TRIP", tripFound.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,

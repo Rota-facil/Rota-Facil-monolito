@@ -55,6 +55,7 @@ public class CancelTripUseCase {
 
         TripEntity savedTrip = tripRepository.save(trip);
         this.eventPublisher.publishEvent(this.tripNotificationEventFactory.cancelled(savedTrip));
+        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.cancelledNotification(savedTrip));
         this.eventPublisher.publishEvent(new AuditEventRequestedEvent(
                 "UPDATE", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,

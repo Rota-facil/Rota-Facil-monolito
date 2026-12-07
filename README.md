@@ -236,12 +236,18 @@ Viagens:
 - `GET /trips/today`
 - `GET /trips/my-today`
 - `POST /trips/{tripId}/join`
+- `POST /trips/{tripId}/exit`
 - `POST /trips/{tripId}/checkin`
 - `POST /trips/{tripId}/init`
 - `POST /trips/{tripId}/return`
 - `POST /trips/{tripId}/cancel`
 - `GET /trips/{tripId}/students`
 - `DELETE /trips/{tripId}` — desativação lógica
+
+Notificações:
+
+- `GET /notifications/my`
+- `PATCH /notifications/{notificationId}/read`
 
 ### Avaliações
 
@@ -482,13 +488,13 @@ Controllers recebem requests e devolvem responses. Entidades JPA não deveriam s
 
 Eventos Spring são usados para desacoplamento dentro do monólito. Exemplos: desativação de prefeitura notifica `users`, `places`, `vehicles` e `files`; exclusão de veículo é observada por `journey`; exclusão/desativação de instituição ou ponto é validada contra rotas e viagens; criação de prefeitura dispara a criação do administrador padrão.
 
-Esses eventos são síncronos no processo atual, salvo mudança explícita de implementação.
+Esses eventos são síncronos no processo atual, salvo mudança explícita de implementação. Eventos operacionais de viagem são publicados pelo módulo `journey` e consumidos pelo módulo `notification` após o commit para persistir avisos destinados a alunos, motoristas e administradores da prefeitura. Usuários `SUPERUSER` não recebem notificações operacionais.
 
 ## Pontos de atenção encontrados na análise
 
 Esta seção descreve o estado observado no código, não necessariamente bugs já corrigidos.
 
-1. **Notificações por e-mail:** o módulo `notification` envia e-mails HTML exclusivamente por SMTP usando MailHog no ambiente local. O `docker-compose.yaml` deste monólito expõe o SMTP em `localhost:1025` e a interface web em `http://localhost:8025`. Os listeners tratam criação de conta sem expor credenciais, criação de administrador e motorista pela prefeitura com credenciais temporárias, avaliação de candidaturas de prefeitura, avaliação de CNH/matrícula escolar, início/cancelamento/finalização de viagens e incentivo às avaliações entre alunos e motorista. Os templates ficam em `notification/src/main/resources/templates/email` e usam a logo em `notification/src/main/resources/static/logo/rota-facil.jpeg`. As propriedades podem ser substituídas por `MAIL_HOST`, `MAIL_PORT`, `MAIL_SMTP_AUTH`, `MAIL_SMTP_STARTTLS` e `MAIL_FROM`.
+1. **Notificações:** o módulo `notification` envia e-mails HTML por SMTP e persiste notificações operacionais em `notifications_tb`. O endpoint `/notifications/my` filtra alunos e motoristas pelo próprio usuário e administradores pelo `prefectureId`; o `SUPERUSER` recebe uma página vazia e não exibe o painel no frontend. Eventos de entrada/saída de aluno, início/cancelamento/finalização de viagem e chegada a ponto/instituição são persistidos após o commit. Os e-mails continuam usando MailHog no ambiente local e os templates ficam em `notification/src/main/resources/templates/email`.
 2. **Docker Compose apenas de infraestrutura:** a aplicação Java não possui serviço no `docker-compose.yaml`; é necessário executá-la pelo Maven/IDE ou criar uma imagem/serviço adicional.
 3. **Contrato de atualização de rota:** `UpdateRouteRequest` marca instituições e pontos como `@NotNull`, mas o controller não usa `@Valid` e `UpdateRouteUseCase` trata `null` como lista vazia. Isso permite limpar associações, mas o contrato deve ser padronizado.
 4. **Identificador das associações de rota:** os responses de rota atuais mapeiam o ID da entidade de associação (`InstitutionRouteEntity`/`BoardPointRouteEntity`), enquanto o request de atualização usa o ID da instituição/ponto. Clientes precisam resolver essa diferença ou o response deve expor explicitamente os dois IDs.

@@ -11,6 +11,7 @@ import com.rota.facil.places.http.exceptions.InstitutionNotFoundException;
 import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -26,6 +27,8 @@ public class ProcessInstitutionArrivalHelper {
     private final TripUserRepository tripUserRepository;
     private final TripStatusRepository tripStatusRepository;
     private final RouteRepository routeRepository;
+    private final TripNotificationEventFactory tripNotificationEventFactory;
+    private final ApplicationEventPublisher eventPublisher;
 
     public void execute(TripEntity trip, InstitutionEntity institution, LocalDateTime arrivalDate) {
         RouteEntity route = trip.getRoute();
@@ -54,6 +57,7 @@ public class ProcessInstitutionArrivalHelper {
         if (institutionVisited.isGoing() || trip.getIgnoredInstitutions().contains(institution)) return;
 
         institutionVisited.setGoing(true);
+        this.institutionVisitedRepository.save(institutionVisited);
 
         List<InstitutionEntity> AllInstitutionsToBeVisitedInGoing = this.tripUserRepository.findAllInstitutionsByTripIdOfStudentsGoing(trip.getId());
         List<InstitutionEntity> AllInstitutionsVisitedInGoing = this.institutionVisitedRepository.findAllInstitutionsByTripId(trip.getId());
@@ -64,6 +68,7 @@ public class ProcessInstitutionArrivalHelper {
         Delay delayInstitutionArrival = this.calculateDelayHelper.execute(institutionRouteFind.getInstitutionTimeGoing(), LocalTime.now());
         trip.addNewStatus(Progress.INSTITUTION_ARRIVAL, institution.getName(), delayInstitutionArrival);
         this.tripRepository.save(trip);
+        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.institutionArrival(trip, institution, false));
 
         if (AllInstitutionsToBeVisitedInGoing.size() != AllInstitutionsVisitedInGoing.size()) return;
 
@@ -78,9 +83,11 @@ public class ProcessInstitutionArrivalHelper {
         if (institutionVisited.isReturn_() || trip.getIgnoredInstitutions().contains(institution)) return;
 
         institutionVisited.setReturn_(true);
+        this.institutionVisitedRepository.save(institutionVisited);
 
         Delay delayReturn = this.calculateDelayHelper.execute(trip.getRoute().getGoingFinish(), LocalTime.now());
         trip.addNewStatus(Progress.INSTITUTION_ARRIVAL, institution.getName(), delayReturn);
         tripRepository.save(trip);
+        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.institutionArrival(trip, institution, true));
     }
 }

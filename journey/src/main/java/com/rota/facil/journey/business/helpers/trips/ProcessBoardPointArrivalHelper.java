@@ -67,6 +67,7 @@ public class ProcessBoardPointArrivalHelper {
         Delay delay = this.calculateDelayHelper.execute(routeBoardPoint.getBoardTimeGoing(), arrivalDate.toLocalTime());
         trip.addNewStatus(Progress.BOARD_POINT_ARRIVAL, boardPoint.getName(), delay);
         this.tripRepository.save(trip);
+        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.boardPointArrival(trip, boardPoint, false));
     }
 
     public void processReturn(TripEntity trip, BoardPointEntity boardPoint, BoardPointRouteEntity routeBoardPoint,
@@ -77,6 +78,7 @@ public class ProcessBoardPointArrivalHelper {
         this.boardPointVisitedRepository.save(visited);
         Delay delay = this.calculateDelayHelper.execute(routeBoardPoint.getBoardTimeFinish(), arrivalDate.toLocalTime());
         trip.addNewStatus(Progress.BOARD_POINT_ARRIVAL, boardPoint.getName(), delay);
+        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.boardPointArrival(trip, boardPoint, true));
 
         if (!tripStatusRepository.existsByTripIdAndProgress(trip.getId(), Progress.RETURN_FINISHED)
                 && this.allInstitutionsAndBoardPointsVisitedInReturn(trip)) {
@@ -95,6 +97,7 @@ public class ProcessBoardPointArrivalHelper {
             trip.getVehicle().moveToOutOperation();
             this.vehicleRepository.save(trip.getVehicle());
             this.eventPublisher.publishEvent(this.tripNotificationEventFactory.finished(trip));
+            this.eventPublisher.publishEvent(this.tripNotificationEventFactory.finishedNotification(trip));
         }
 
         tripRepository.save(trip);

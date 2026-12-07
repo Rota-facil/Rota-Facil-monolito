@@ -32,6 +32,7 @@ public class TripController {
     private final CreateTripUseCase createTripUseCase;
     private final ValidateCheckinUseCase validateCheckinUseCase;
     private final JoinInTripUseCase joinInTripUseCase;
+    private final LeaveTripUseCase leaveTripUseCase;
     private final InitTripUseCase initTripUseCase;
     private final CancelTripUseCase cancelTripUseCase;
     private final ReturnTripUseCase returnTripUseCase;
@@ -89,6 +90,15 @@ public class TripController {
             @RequestBody JoinInTripRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(this.joinInTripUseCase.execute(tripId, currentUser, request));
+    }
+
+    @PostMapping("/{tripId}/exit")
+    public ResponseEntity<Void> exit(
+            @PathVariable UUID tripId,
+            @AuthenticationPrincipal UserEntity currentUser
+    ) {
+        this.leaveTripUseCase.execute(tripId, currentUser);
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{tripId}/init")
