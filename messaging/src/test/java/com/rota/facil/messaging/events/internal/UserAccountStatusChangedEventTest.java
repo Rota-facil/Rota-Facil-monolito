@@ -1,0 +1,55 @@
+package com.rota.facil.messaging.events.internal;
+
+import org.junit.jupiter.api.Test;
+import java.util.UUID;
+import java.util.List;
+import java.util.Map;
+import static org.junit.jupiter.api.Assertions.*;
+
+class UserAccountStatusChangedEventTest {
+    @Test
+    void shouldPreserveEventPayload() {
+        UUID resourceId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID actorId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        String actorName = "actorName-example";
+        String actorEmail = "actorEmail-example";
+        String actorRole = "actorRole-example";
+        UUID prefectureId = UUID.fromString("00000000-0000-0000-0000-000000000006");
+        boolean successful = true;
+        String description = "description-example";
+        Map<String, Object> beforeData = Map.of("status", "beforeData");
+        Map<String, Object> afterData = Map.of("status", "afterData");
+        List<String> changedFields = List.of("status");
+        var event = new UserAccountStatusChangedEvent(resourceId, actorId, actorName, actorEmail, actorRole, prefectureId, successful, description, beforeData, afterData, changedFields);
+        assertEquals(resourceId, event.resourceId());
+        assertEquals(actorId, event.actorId());
+        assertEquals(actorName, event.actorName());
+        assertEquals(actorEmail, event.actorEmail());
+        assertEquals(actorRole, event.actorRole());
+        assertEquals(prefectureId, event.prefectureId());
+        assertEquals(successful, event.successful());
+        assertEquals(description, event.description());
+        assertEquals(beforeData, event.beforeData());
+        assertEquals(afterData, event.afterData());
+        assertEquals(changedFields, event.changedFields());
+    }
+
+    @Test
+    void shouldCompareEqualPayloads() {
+        UUID resourceId = UUID.fromString("00000000-0000-0000-0000-000000000001");
+        UUID actorId = UUID.fromString("00000000-0000-0000-0000-000000000002");
+        String actorName = "actorName-example";
+        String actorEmail = "actorEmail-example";
+        String actorRole = "actorRole-example";
+        UUID prefectureId = UUID.fromString("00000000-0000-0000-0000-000000000006");
+        boolean successful = true;
+        String description = "description-example";
+        Map<String, Object> beforeData = Map.of("status", "beforeData");
+        Map<String, Object> afterData = Map.of("status", "afterData");
+        List<String> changedFields = List.of("status");
+        var first = new UserAccountStatusChangedEvent(resourceId, actorId, actorName, actorEmail, actorRole, prefectureId, successful, description, beforeData, afterData, changedFields);
+        var second = new UserAccountStatusChangedEvent(resourceId, actorId, actorName, actorEmail, actorRole, prefectureId, successful, description, beforeData, afterData, changedFields);
+        assertEquals(first, second);
+        assertEquals(first.hashCode(), second.hashCode());
+    }
+}
