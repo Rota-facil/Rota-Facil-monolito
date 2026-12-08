@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.trips;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.journey.business.useCases.trips.CreateTripUseCase;
 import com.rota.facil.journey.http.dto.request.trips.CreateTripRequest;
@@ -14,6 +15,7 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:write')")
 @RequiredArgsConstructor
 public class CreateTripTool {
     private final CreateTripUseCase createTripUseCase;

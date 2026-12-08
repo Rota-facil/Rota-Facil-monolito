@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.vehicles;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.mcp.http.dto.response.vehicles.McpVehicleResponse;
 import com.rota.facil.mcp.http.mappers.McpVehicleMapper;
@@ -11,6 +12,7 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:read')")
 @RequiredArgsConstructor
 public class FetchVehicleByPlateTool {
     private final FetchVehicleByPlateUseCase fetchVehicleByPlateUseCase;

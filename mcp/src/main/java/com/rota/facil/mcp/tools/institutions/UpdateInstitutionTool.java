@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.institutions;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.files.business.useCases.institutions.UpdateInstitutionPhotoUseCase;
 import com.rota.facil.mcp.http.dto.request.updates.McpInstitutionUpdateRequest;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:write')")
 @RequiredArgsConstructor
 public class UpdateInstitutionTool {
     private final UpdateInstitutionUseCase updateInstitutionUseCase;

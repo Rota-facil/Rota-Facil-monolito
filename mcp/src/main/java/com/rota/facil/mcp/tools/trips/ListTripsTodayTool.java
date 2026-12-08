@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.trips;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.journey.business.useCases.trips.ListTripsTodayUseCase;
 import com.rota.facil.journey.http.dto.response.trips.TripResponse;
@@ -14,6 +15,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:read')")
 @RequiredArgsConstructor
 public class ListTripsTodayTool {
     private final ListTripsTodayUseCase listTripsTodayUseCase;

@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.institutions;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.places.business.useCases.institutions.DeleteInstitutionUseCase;
 import com.rota.facil.security.business.helpers.FetchAuthenticatedUserPropertiesHelper;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:write')")
 @RequiredArgsConstructor
 public class DeleteInstitutionTool {
     private final DeleteInstitutionUseCase deleteInstitutionUseCase;

@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.drivers;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.files.business.useCases.users.admins.UploadCnhForDriverUseCase;
 import com.rota.facil.files.business.useCases.users.admins.UploadProfilePicForDriverUseCase;
@@ -17,6 +18,7 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:write')")
 @RequiredArgsConstructor
 public class UpdateDriverTool {
     private final UpdateDriverUseCase updateDriverUseCase;

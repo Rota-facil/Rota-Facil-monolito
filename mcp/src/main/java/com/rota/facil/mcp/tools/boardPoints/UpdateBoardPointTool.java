@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.boardPoints;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.files.business.useCases.boardPoints.UpdateBoardPointPhotoUseCase;
 import com.rota.facil.mcp.http.dto.request.updates.McpBoardPointUpdateRequest;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:write')")
 @RequiredArgsConstructor
 public class UpdateBoardPointTool {
     private final UpdateBoardPointUseCase updateBoardPointUseCase;

@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.boardPoints;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.places.business.useCases.boardpoints.DeleteBoardPointUseCase;
 import com.rota.facil.security.business.helpers.FetchAuthenticatedUserPropertiesHelper;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:write')")
 @RequiredArgsConstructor
 public class DeleteBoardPointTool {
     private final DeleteBoardPointUseCase deleteBoardPointUseCase;

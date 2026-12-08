@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.vehicles;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.security.business.helpers.FetchAuthenticatedUserPropertiesHelper;
 import com.rota.facil.users.persistence.entities.UserEntity;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.UUID;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:write')")
 @RequiredArgsConstructor
 public class DeleteVehicleTool {
     private final DeleteVehicleUseCase deleteVehicleUseCase;

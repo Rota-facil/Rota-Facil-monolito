@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.routes;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.journey.business.useCases.routes.CreateRouteUseCase;
 import com.rota.facil.journey.http.dto.request.routes.CreateRouteRequest;
@@ -14,6 +15,7 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:write')")
 @RequiredArgsConstructor
 public class CreateRouteTool {
     private final CreateRouteUseCase createRouteUseCase;

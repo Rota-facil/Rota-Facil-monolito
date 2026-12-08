@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.drivers;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.mcp.http.dto.response.drivers.McpDriverResponse;
 import com.rota.facil.mcp.http.mappers.McpDriverMapper;
@@ -11,6 +12,7 @@ import org.springframework.ai.mcp.annotation.McpToolParam;
 import org.springframework.stereotype.Component;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:read')")
 @RequiredArgsConstructor
 public class FetchDriverByNameTool {
     private final FetchDriverByNameUseCase fetchDriverByNameUseCase;

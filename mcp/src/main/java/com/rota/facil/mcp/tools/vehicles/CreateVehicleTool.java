@@ -1,4 +1,5 @@
 package com.rota.facil.mcp.tools.vehicles;
+import org.springframework.security.access.prepost.PreAuthorize;
 
 import com.rota.facil.files.business.useCases.vehicles.UploadVehiclePhotoUseCase;
 import com.rota.facil.mcp.http.dto.request.vehicles.McpVehicleRequest;
@@ -18,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.util.UUID;
 
 @Component
+@PreAuthorize("hasAuthority('SCOPE_mcp:write')")
 @RequiredArgsConstructor
 public class CreateVehicleTool {
     private final CreateVehicleUseCase createVehicleUseCase;
