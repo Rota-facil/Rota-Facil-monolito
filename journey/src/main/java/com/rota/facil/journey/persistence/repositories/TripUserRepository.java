@@ -106,7 +106,7 @@ public interface TripUserRepository extends JpaRepository<TripUserEntity, UUID> 
         INNER JOIN tu.student s
         WHERE s.id = :studentId
         AND t.prefectureId = :prefectureId
-        AND t.createdAt = CURRENT TIMESTAMP
+        AND t.createdAt = CURRENT DATE
            
     """)
     List<TripEntity> findAllTripsByStudentIdAndPrefectureId(UUID studentId, UUID prefectureId);
