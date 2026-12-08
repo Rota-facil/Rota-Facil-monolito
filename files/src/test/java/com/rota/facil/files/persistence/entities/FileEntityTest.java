@@ -31,4 +31,15 @@ class FileEntityTest {
         assertEquals(30L, file.getFileSizeBytes());
         assertEquals(key, file.getObjectKey());
     }
+    @Test void shouldGenerateGenericKeyWithoutCreator() {
+        var prefecture = UploadFileFixture.user().getPrefecture();
+        var file = FileEntity.newFile(null, prefecture, "document.pdf", "application/pdf", 42L, FileCategory.GENERIC_FILE);
+        assertNull(file.getCreator());
+        assertEquals(prefecture, file.getPrefecture());
+        assertEquals(FileCategory.GENERIC_FILE, file.getFileCategory());
+        assertEquals("document.pdf", file.getOriginalFilename());
+        assertEquals("application/pdf", file.getMimeType());
+        assertEquals(42L, file.getFileSizeBytes());
+        assertTrue(file.getObjectKey().startsWith("generic_file/" + prefecture.getName() + "_" + prefecture.getId() + "/document.pdf_"));
+    }
 }
