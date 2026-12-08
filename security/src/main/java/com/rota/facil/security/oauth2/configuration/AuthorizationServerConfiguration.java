@@ -4,7 +4,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
-import org.springframework.security.config.Customizer;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.config.annotation.web.configurers.oauth2.server.authorization.OAuth2AuthorizationServerConfigurer;
@@ -19,8 +19,8 @@ import org.springframework.security.oauth2.server.authorization.client.Registere
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
-import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
-import org.springframework.http.MediaType;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 
 import java.util.function.Consumer;
 
@@ -34,6 +34,7 @@ public class AuthorizationServerConfiguration {
     @Order(1)
     public SecurityFilterChain authorizationServerSecurityFilterChain(
             HttpSecurity http,
+            AuthorizationServerSettings settings,
             OAuth2AuthorizationService authorizationService,
             OAuth2AuthorizationConsentService authorizationConsentService,
             RegisteredClientRepository registeredClientRepository,
@@ -42,6 +43,10 @@ public class AuthorizationServerConfiguration {
     ) throws Exception {
 
         OAuth2AuthorizationServerConfigurer authorizationServer = new OAuth2AuthorizationServerConfigurer();
+        var browserAuthorization = PathPatternRequestMatcher.withDefaults()
+                .matcher(HttpMethod.GET, settings.getAuthorizationEndpoint());
+        var authorizationRequestCache = new HttpSessionRequestCache();
+        authorizationRequestCache.setRequestMatcher(browserAuthorization);
 
         return http
                 .securityMatcher(
@@ -63,13 +68,18 @@ public class AuthorizationServerConfiguration {
                                         })))
                                 .authorizationServerMetadataEndpoint(metadata -> metadata
                                         .authorizationServerMetadataCustomizer(builder ->
-                                                builder.clientRegistrationEndpoint(issuer + "/oauth2/register")))
+                                                builder.clientRegistrationEndpoint(issuer + "/oauth2/register")
+                                                        .scope("mcp:read")
+                                                        .scope("mcp:write")
+                                                        .scope("offline_access")
+                                                        .claim("token_endpoint_auth_methods_supported",
+                                                                java.util.List.of("none", "client_secret_basic", "client_secret_post"))))
                 )
                 .authorizeHttpRequests(authorize ->
                         authorize
                                 .requestMatchers("/.well-known/**", "/oauth2/jwks", "/oauth2/register")
                                 .permitAll()
-                                .requestMatchers("/oauth2/authorize")
+                                .requestMatchers(settings.getAuthorizationEndpoint())
                                 .hasAnyRole("ADMIN", "SUPERUSER")
                                 .anyRequest()
                                 .authenticated()
@@ -79,14 +89,11 @@ public class AuthorizationServerConfiguration {
                                 SessionCreationPolicy.IF_REQUIRED
                         )
                 )
+                .requestCache(cache -> cache.requestCache(authorizationRequestCache))
                 .exceptionHandling(exception ->
                         exception.defaultAuthenticationEntryPointFor(
-                                new LoginUrlAuthenticationEntryPoint(
-                                        "/oauth2/connect/login"
-                                ),
-                                new MediaTypeRequestMatcher(
-                                        MediaType.TEXT_HTML
-                                )
+                                new LoginUrlAuthenticationEntryPoint("/oauth2/connect/login"),
+                                browserAuthorization
                         )
                 )
                 .build();

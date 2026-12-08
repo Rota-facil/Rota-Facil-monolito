@@ -7,6 +7,10 @@ import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -30,5 +34,15 @@ class RotaFacilUserDetailsServiceTest {
  when(repository.findByEmailAndActiveTrue(email)).thenReturn(Optional.empty());
  assertThrows(UserNotFoundExceptions.class,()->service.loadUserByUsername(email));
  verify(repository).findByEmailAndActiveTrue(email);
+ }
+
+ @Test
+ void treatsMissingActiveAccountAsInvalidCredentials() {
+     var email = UserFixture.validUser().getEmail();
+     when(repository.findByEmailAndActiveTrue(email)).thenReturn(Optional.empty());
+     var provider = new DaoAuthenticationProvider(service);
+     provider.setPasswordEncoder(new BCryptPasswordEncoder());
+     assertThrows(BadCredentialsException.class, () ->
+             provider.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(email, "test-password")));
  }
 }

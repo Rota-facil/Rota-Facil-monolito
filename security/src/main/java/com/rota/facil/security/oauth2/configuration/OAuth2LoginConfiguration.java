@@ -39,6 +39,7 @@ public class OAuth2LoginConfiguration {
                                 .loginProcessingUrl("/oauth2/connect/login")
                                 .usernameParameter("email")
                                 .passwordParameter("password")
+                                .successHandler(new OAuth2ConnectLoginSuccessHandler())
                                 .permitAll()
                 )
                 .build();

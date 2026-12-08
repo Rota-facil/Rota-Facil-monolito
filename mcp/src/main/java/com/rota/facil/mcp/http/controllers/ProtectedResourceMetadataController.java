@@ -27,7 +27,7 @@ public class ProtectedResourceMetadataController {
         return Map.of(
                 "resource", resource,
                 "authorization_servers", List.of(issuer),
-                "scopes_supported", List.of("mcp:read", "mcp:write"),
+                "scopes_supported", List.of("mcp:read", "mcp:write", "offline_access"),
                 "bearer_methods_supported", List.of("header")
         );
     }
