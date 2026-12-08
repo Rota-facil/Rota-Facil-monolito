@@ -37,10 +37,14 @@ class LoginWithGoogleSuccessUseCaseTest {
         var authentication = GoogleLoginFixture.authentication(user, "google-prefecture");
         var token = LoginFixture.userToken(user);
         when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(jwtService.generateAccessToken(user)).thenReturn(token.getAccessToken());
+        when(findUserTokenByUserIdHelper.execute(user.getId())).thenReturn(token);
+        when(jwtService.generateAccessToken(user)).thenReturn("renewed-admin-token");
         useCase.onAuthenticationSuccess(request, response, authentication);
         verify(response).setContentType("application/json");
-        verify(response).sendRedirect("https://web.example.com/oauth2/callback?token=" + token.getAccessToken());
+        assertEquals("renewed-admin-token", token.getAccessToken());
+        verify(findUserTokenByUserIdHelper).execute(user.getId());
+        verify(userTokenRepository).save(token);
+        verify(response).sendRedirect("https://web.example.com/oauth2/callback?token=renewed-admin-token");
     }
     @Test @DisplayName("Deve rejeitar acesso de estudante ao portal administrativo")
     void shouldRejectNonAdmin() throws Exception {
