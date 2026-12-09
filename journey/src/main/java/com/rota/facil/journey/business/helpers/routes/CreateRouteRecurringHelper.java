@@ -33,7 +33,7 @@ public class CreateRouteRecurringHelper {
             );
         }
 
-        this.routeRecurringRepository.saveAll(routeRecurringEntities);
+        routeEntity.setRecurring(this.routeRecurringRepository.saveAll(routeRecurringEntities));
     }
 
     private List<VehicleEntity> findAllVehicles(List<UUID> vehicles) {

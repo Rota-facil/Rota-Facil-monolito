@@ -451,6 +451,26 @@ Alternativamente, execute a classe `com.rota.facil.Application` pela IDE.
 curl http://localhost:8080/actuator/health
 ```
 
+## Testes de integração com Docker
+
+Os testes de API ficam em `application/src/test/java/com/rota/facil/integration`, porque o módulo `application` reúne os domínios do monólito. A suíte `RoutesTestcontainersIT` declara `@Testcontainers`, `@SpringBootTest` e `@AutoConfigureMockMvc`: as requisições passam pelos filtros de segurança, controllers, casos de uso, mappers e repositories reais.
+
+Na própria classe de teste, dois campos estáticos com `@Container` declaram PostgreSQL/PostGIS e armazenamento compatível com MinIO. A extensão JUnit do Testcontainers inicia os containers antes dos testes da classe e os encerra depois. `@DynamicPropertySource` fornece ao Spring as URLs e credenciais das portas dinâmicas; o Flyway aplica as migrations da aplicação. Não é necessário subir o compose nem iniciar o backend pela IDE.
+
+Com Java 21 e Docker disponíveis, execute na raiz deste repositório:
+
+```bash
+./mvnw -pl application -am -Pintegration-tests verify
+```
+
+O comando executa os testes unitários dos módulos necessários e os testes `*IT` pelo Maven Failsafe. Os resultados de integração ficam em `application/target/failsafe-reports`. O comando usual `./mvnw test` continua sem iniciar esses containers.
+
+Os cenários verificam login e JWT, rejeição de senha incorreta, acesso sem autenticação, restrição de criação de rotas a administradores, persistência das associações da rota, geração de viagens conforme o dia selecionado, criação sem veículos, validação de campos obrigatórios, paginação, separação entre prefeituras e desativação de rotas.
+
+O perfil `application-integration.properties` fornece configurações exclusivas de teste. As chaves RSA são geradas em memória e os dados são limpos antes de cada cenário, apenas no banco criado pelo Testcontainers. A classe usa `@Execution(SAME_THREAD)` para executar os cenários sequencialmente e `@DirtiesContext(AFTER_CLASS)` para descartar o contexto Spring ao concluir a classe. As verificações SQL observam os dados efetivamente persistidos pelas requisições, sem uma transação de teste envolvendo todo o cenário.
+
+Somente o envio de e-mails é substituído por `@MockitoBean JavaMailSender`, evitando SMTP externo. Banco, autenticação e armazenamento são reais; OAuth Google, inteligência e OSRM não são exercitados nesta suíte. A presença do container MinIO permite inicializar a aplicação completa, mas os testes de rotas não validam operações com arquivos.
+
 ## Estrutura de código
 
 ```text
@@ -502,7 +522,7 @@ Esta seção descreve o estado observado no código, não necessariamente bugs j
 6. **Chaves com fallback no properties:** há chaves RSA e credenciais de desenvolvimento como fallback. Elas devem ser substituídas por secrets externos e rotacionadas antes de qualquer ambiente público.
 7. **Filtro de comunicação com inteligência:** o filtro usa o header `x-api-key` e deve tratar sua ausência com segurança antes de chamar `equals`; também é importante garantir que a leitura do body não interfira no processamento posterior da requisição. Além disso, o matcher atual está configurado para `/files/heat-map`, enquanto o controller recebe `/files/heat-map/{routeId}`.
 8. **Contrato do mapa de calor:** o `intelligence-service` espera uma resposta JSON contendo `presignedUrl`, mas o `HeatMapRouteController` atual do monólito declara `ResponseEntity<Void>`. Esse contrato precisa ser alinhado para o fluxo retornar a URL gerada ao chamador.
-9. **Cobertura automatizada:** a estrutura Maven prevê testes, mas a análise do código-fonte não encontrou uma suíte relevante de testes em `src/test`. O domínio de viagens, autorização e isolamento entre prefeituras deve receber prioridade de testes de integração.
+9. **Cobertura automatizada:** há testes unitários nos módulos e uma suíte de 13 cenários de integração em `application/src/test/java/com/rota/facil/integration`, com MockMvc, PostgreSQL/PostGIS e MinIO gerenciados por Testcontainers. Ela cobre autenticação, permissões, persistência, recorrência, paginação e isolamento de rotas por prefeitura. O ciclo operacional completo de viagens e os demais domínios ainda precisam de ampliação dos testes de integração.
 10. **Processamento de recorrências e viagens:** criação e atualização de rotas têm regras dependentes do dia atual e do estado das viagens. Alterações nesse fluxo devem ser verificadas com cenários de rota ativa, viagem iniciada, veículo alterado e associação removida.
 
 ## Direção recomendada para a evolução
