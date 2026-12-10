@@ -212,12 +212,15 @@ public interface TripRepository extends JpaRepository<TripEntity, UUID> {
     Page<TripEntity> findAllPageTodayByPrefectureId(@Param(value = "prefectureId") UUID prefectureId, Pageable pageable);
 
     @Query("""
-        SELECT t FROM TripEntity t
-        INNER JOIN t.route r
-        WHERE r.id = :routeId
+        SELECT CASE WHEN COUNT(t) > 0 THEN true ELSE false END
+        FROM TripEntity t
+        WHERE t.vehicle.id = :vehicleId
+        AND t.route.id = :routeId
         AND t.prefectureId = :prefectureId
         AND t.createdAt = CURRENT_DATE
         AND t.active IS TRUE
+        AND (t.actualStatus IS NULL OR t.actualStatus <> com.rota.facil.journey.domain.Progress.CANCELLED)
     """)
-    Optional<TripEntity> findActiveTodayByRouteIdAndPrefectureId(@Param(value = "routeId") UUID routeId, @Param(value = "prefectureId") UUID prefectureId);
+    boolean existsNonCancelledTodayByVehicleIdAndRouteIdAndPrefectureId(
+            @Param("vehicleId") UUID vehicleId, @Param("routeId") UUID routeId, @Param("prefectureId") UUID prefectureId);
 }

@@ -260,6 +260,12 @@ Cada trecho exige alunos inscritos, incluindo os que selecionaram ida e volta, e
 
 `POST /trips/{tripId}/init` recebe latitude e longitude no corpo. `POST /trips/{tripId}/return` continua aceitando requisições sem corpo, usando a última posição registrada. Opcionalmente, o retorno aceita `{ "latitude": -6.1, "longitude": -38.2 }` para recalcular o percurso a partir de uma nova posição. Sem coordenadas enviadas pelo cliente, o backend não consegue garantir que a posição armazenada seja atual.
 
+### Criação após cancelamento de viagem
+
+Na criação manual, a verificação de duplicidade considera veículo, rota, prefeitura e dia atual. Somente registros ativos e não cancelados impedem uma nova viagem para essa combinação; uma viagem concluída continua impedindo outra para a mesma combinação no mesmo dia. Viagens de outros veículos na mesma rota não geram esse conflito.
+
+Cancelar não apaga nem desativa o registro: viagens `CANCELLED` permanecem com `active=true` e continuam nas listagens e no histórico. A criação da substituta produz um novo registro e preserva as canceladas anteriores.
+
 ### Processamento de GPS da viagem
 
 `POST /trips/{tripId}/process?latitude=...&longitude=...` recebe GPS do motorista responsável ou de um administrador da mesma prefeitura. O processamento usa lock pessimista por viagem e considera todos os locais ativos da rota dentro de 30 metros.

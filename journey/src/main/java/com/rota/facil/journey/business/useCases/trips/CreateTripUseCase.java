@@ -33,7 +33,8 @@ public class CreateTripUseCase {
 
         RouteEntity routeFound = this.findRouteByIdHelper.execute(request.routeId());
 
-        if (tripRepository.findActiveTodayByRouteIdAndPrefectureId(request.routeId(), currentUser.getPrefecture().getId()).isPresent())
+        if (tripRepository.existsNonCancelledTodayByVehicleIdAndRouteIdAndPrefectureId(
+                request.vehicleId(), request.routeId(), currentUser.getPrefecture().getId()))
             throw new CreateTripException("Já existe uma viagem cadastrada que possui esse veículo e rota associados");
 
         TripEntity newTripAdded = this.tripRepository.save(
