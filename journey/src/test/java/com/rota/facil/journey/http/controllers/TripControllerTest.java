@@ -89,4 +89,14 @@ class TripControllerTest {
         assertEquals(expected, response.getBody());
         verify(cancelTripUseCase).execute(user, id, request);
     }
+
+    @Test void shouldAcceptReturnWithOrWithoutCoordinates() {
+        var id = UUID.randomUUID();
+        var user = user();
+        var coordinates = new VehicleCoordinateRequest(-6.1, -38.2);
+        assertEquals(HttpStatus.OK, controller.returnTrip(id, user, coordinates).getStatusCode());
+        verify(returnTripUseCase).execute(user, id, coordinates);
+        assertEquals(HttpStatus.OK, controller.returnTrip(id, user, null).getStatusCode());
+        verify(returnTripUseCase).execute(user, id, null);
+    }
 }

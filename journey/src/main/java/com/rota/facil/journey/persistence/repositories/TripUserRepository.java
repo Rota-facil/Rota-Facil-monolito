@@ -34,6 +34,11 @@ public interface TripUserRepository extends JpaRepository<TripUserEntity, UUID> 
     );
     boolean existsByTripId(UUID tripId);
 
+    boolean existsByTripIdAndGoingTrue(UUID tripId);
+
+    @Query("SELECT CASE WHEN COUNT(tu) > 0 THEN true ELSE false END FROM TripUserEntity tu WHERE tu.trip.id = :tripId AND tu.return_ = true")
+    boolean existsReturningStudents(@Param("tripId") UUID tripId);
+
     List<TripUserEntity> findAllByTripId(UUID tripId);
 
     @Query(value = """

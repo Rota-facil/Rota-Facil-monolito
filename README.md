@@ -252,6 +252,24 @@ Notificações:
 - `GET /notifications/my`
 - `PATCH /notifications/{notificationId}/read`
 
+### Início da ida e da volta
+
+O planejamento usa vizinhos mais próximos dentro de cada grupo: na ida, pontos de embarque antes de instituições; na volta, instituições antes de pontos. A escolha usa as distâncias viárias direcionais do OSRM, sem retornar automaticamente à origem. A heurística não garante o menor percurso global.
+
+Cada trecho exige alunos inscritos, incluindo os que selecionaram ida e volta, e só pode ser iniciado pelo motorista responsável ou por um administrador da mesma prefeitura. Trechos sem instituições/pontos e respostas de mapas inválidas ou sem ligação para a próxima parada são rejeitados sem persistir o início da viagem.
+
+`POST /trips/{tripId}/init` recebe latitude e longitude no corpo. `POST /trips/{tripId}/return` continua aceitando requisições sem corpo, usando a última posição registrada. Opcionalmente, o retorno aceita `{ "latitude": -6.1, "longitude": -38.2 }` para recalcular o percurso a partir de uma nova posição. Sem coordenadas enviadas pelo cliente, o backend não consegue garantir que a posição armazenada seja atual.
+
+### Processamento de GPS da viagem
+
+`POST /trips/{tripId}/process?latitude=...&longitude=...` recebe GPS do motorista responsável ou de um administrador da mesma prefeitura. O processamento usa lock pessimista por viagem e considera todos os locais ativos da rota dentro de 30 metros.
+
+O estado operacional define o trecho: `STARTED` registra a ida e `RETURN_STARTED` registra a volta. Horários previstos servem para calcular adiantamento/atraso, sem descartar chegadas fora da janela planejada. Viagens não iniciadas, entre trechos, canceladas ou concluídas não registram novas visitas.
+
+Cada local tem uma visita por viagem, com flags independentes para ida e volta. Passagens repetidas não geram novas chegadas. A ida termina em uma instituição após visitar todos os locais obrigatórios; a volta termina em um ponto de embarque após visitar todos os locais obrigatórios. Uma nova passagem por um local já visitado pode concluir o trecho se as demais paradas tiverem sido atendidas depois da primeira passagem. Os locais ignorados são recalculados ao iniciar cada trecho.
+
+A migration `V1.3.18` sincroniza os pontos geográficos existentes com latitude/longitude. Alterações futuras nas coordenadas dos locais também atualizam seu ponto geográfico.
+
 ### Avaliações
 
 O módulo `interactions` permite estudante ou motorista enviar feedback e administrador consultar feedbacks de um usuário. O domínio possui regras para impedir autoavaliação e avaliações entre papéis incompatíveis.

@@ -12,6 +12,9 @@ import java.util.UUID;
 public interface BoardPointVisitedRepository extends JpaRepository<BoardPointVisitedEntity, UUID> {
     Optional<BoardPointVisitedEntity> findByBoardPointIdAndTripId(UUID boardPointId, UUID tripId);
 
+    @Query("SELECT visit FROM BoardPointVisitedEntity visit WHERE visit.trip.id = :tripId AND visit.going = true")
+    List<BoardPointVisitedEntity> findAllGoingByTripId(@Param("tripId") UUID tripId);
+
     @Query("""
         SELECT visited FROM BoardPointVisitedEntity visited
         WHERE visited.trip.id = :tripId

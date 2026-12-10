@@ -126,6 +126,8 @@ public class SecurityConfiguration {
                                 .hasRole("ADMIN")
                             .requestMatchers(HttpMethod.POST, "/trips/*/checkin", "/trips/*/join")
                                 .hasRole("STUDENT")
+                            .requestMatchers(HttpMethod.POST, "/trips/*/process")
+                                .hasAnyRole("ADMIN", "DRIVER")
                             .requestMatchers(HttpMethod.POST, "/trips/*/init")
                                 .hasAnyRole("ADMIN", "DRIVER")
                             .requestMatchers(HttpMethod.POST, "/trips/*/return", "/trips/*/cancel")

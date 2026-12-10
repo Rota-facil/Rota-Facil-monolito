@@ -5,7 +5,6 @@ import com.rota.facil.journey.domain.Delay;
 import com.rota.facil.journey.domain.Progress;
 import com.rota.facil.journey.persistence.entities.InstitutionRouteEntity;
 import com.rota.facil.journey.persistence.entities.InstitutionVisitedEntity;
-import com.rota.facil.journey.persistence.entities.RouteEntity;
 import com.rota.facil.journey.persistence.entities.TripEntity;
 import com.rota.facil.journey.persistence.repositories.*;
 import com.rota.facil.places.http.exceptions.InstitutionNotFoundException;
@@ -14,32 +13,23 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
-import java.time.LocalTime;
-import java.util.List;
 
 @Component
 @RequiredArgsConstructor
 public class ProcessInstitutionArrivalHelper {
     private final CalculateDelayHelper calculateDelayHelper;
     private final InstitutionVisitedRepository institutionVisitedRepository;
-    private final IsTimeInIntervalHelper isTimeInIntervalHelper;
+    private final BoardPointVisitedRepository boardPointVisitedRepository;
     private final TripRepository tripRepository;
     private final TripUserRepository tripUserRepository;
-    private final TripStatusRepository tripStatusRepository;
     private final RouteRepository routeRepository;
     private final TripNotificationEventFactory tripNotificationEventFactory;
     private final InstitutionArrivalNotificationEventSend institutionArrivalNotificationEventSend;
 
     public void execute(TripEntity trip, InstitutionEntity institution, LocalDateTime arrivalDate) {
-        RouteEntity route = trip.getRoute();
-
-        // preciso saber se estou na ida ou na volta
-        boolean isGoing = !this.tripStatusRepository.existsByTripIdAndProgress(trip.getId(), Progress.STARTED_FINISHED)
-                && this.isTimeInIntervalHelper.execute(arrivalDate.toLocalTime(), route.getGoing(), route.getGoingFinish());
-
-        boolean isReturn = this.tripStatusRepository.existsByTripIdAndProgress(trip.getId(), Progress.RETURN_STARTED)
-                && this.isTimeInIntervalHelper.execute(arrivalDate.toLocalTime(), route.getReturn_(), route.getReturnFinish());
-
+        boolean isGoing = trip.getActualStatus() == Progress.STARTED;
+        boolean isReturn = trip.getActualStatus() == Progress.RETURN_STARTED;
+        if (!isGoing && !isReturn) return;
 
         InstitutionVisitedEntity institutionVisited = this.institutionVisitedRepository.findByInstitutionIdAndTripId(institution.getId(), trip.getId())
                 .orElseGet(
@@ -49,45 +39,59 @@ public class ProcessInstitutionArrivalHelper {
                                 .build()
                 );
 
-        if (isGoing) this.processGoing(trip, institution, institutionVisited);
-        if (isReturn) this.processReturn(trip, institution, institutionVisited);
+        if (isGoing) this.processGoing(trip, institution, institutionVisited, arrivalDate);
+        if (isReturn) this.processReturn(trip, institution, institutionVisited, arrivalDate);
     }
 
-    private void processGoing(TripEntity trip, InstitutionEntity institution, InstitutionVisitedEntity institutionVisited) {
-        if (institutionVisited.isGoing() || trip.getIgnoredInstitutions().contains(institution)) return;
+    private void processGoing(TripEntity trip, InstitutionEntity institution, InstitutionVisitedEntity institutionVisited, LocalDateTime arrivalDate) {
+        if (trip.getIgnoredInstitutions().stream().anyMatch(place -> place.getId().equals(institution.getId()))) return;
 
-        institutionVisited.setGoing(true);
-        this.institutionVisitedRepository.save(institutionVisited);
+        if (!institutionVisited.isGoing()) {
+            institutionVisited.setGoing(true);
+            institutionVisitedRepository.save(institutionVisited);
+            InstitutionRouteEntity institutionRoute = routeRepository.findInstitutionByRouteIdAndInstitutionId(
+                    trip.getRoute().getId(), institution.getId()).orElseThrow(InstitutionNotFoundException::new);
+            Delay delay = calculateDelayHelper.execute(institutionRoute.getInstitutionTimeGoing(), arrivalDate.toLocalTime());
+            trip.addNewStatus(Progress.INSTITUTION_ARRIVAL, institution.getName(), delay);
+            tripRepository.save(trip);
+            institutionArrivalNotificationEventSend.execute(tripNotificationEventFactory.institutionArrival(trip, institution, false));
+        }
 
-        List<InstitutionEntity> AllInstitutionsToBeVisitedInGoing = this.tripUserRepository.findAllInstitutionsByTripIdOfStudentsGoing(trip.getId());
-        List<InstitutionEntity> AllInstitutionsVisitedInGoing = this.institutionVisitedRepository.findAllInstitutionsByTripId(trip.getId());
-
-        InstitutionRouteEntity institutionRouteFind = this.routeRepository.findInstitutionByRouteIdAndInstitutionId(trip.getRoute().getId(), institutionVisited.getInstitution().getId())
-                .orElseThrow(InstitutionNotFoundException::new);
-
-        Delay delayInstitutionArrival = this.calculateDelayHelper.execute(institutionRouteFind.getInstitutionTimeGoing(), LocalTime.now());
-        trip.addNewStatus(Progress.INSTITUTION_ARRIVAL, institution.getName(), delayInstitutionArrival);
-        this.tripRepository.save(trip);
-        institutionArrivalNotificationEventSend.execute(this.tripNotificationEventFactory.institutionArrival(trip, institution, false));
-
-        if (AllInstitutionsToBeVisitedInGoing.size() != AllInstitutionsVisitedInGoing.size()) return;
+        if (!allRequiredStopsVisitedInGoing(trip)) return;
 
 
-        Delay delayGoingFinish = this.calculateDelayHelper.execute(trip.getRoute().getGoingFinish(), LocalTime.now());
-        trip.addNewStatus(Progress.INSTITUTION_ARRIVAL, institution.getName(), delayGoingFinish);
+        Delay delayGoingFinish = this.calculateDelayHelper.execute(trip.getRoute().getGoingFinish(), arrivalDate.toLocalTime());
+        trip.addNewStatus(Progress.STARTED_FINISHED, delayGoingFinish);
         tripUserRepository.setAbsentsGoingStudentsByTripId(trip.getId());
         this.tripRepository.save(trip);
     }
 
-    private void processReturn(TripEntity trip, InstitutionEntity institution, InstitutionVisitedEntity institutionVisited) {
-        if (institutionVisited.isReturn_() || trip.getIgnoredInstitutions().contains(institution)) return;
+    private void processReturn(TripEntity trip, InstitutionEntity institution, InstitutionVisitedEntity institutionVisited, LocalDateTime arrivalDate) {
+        if (institutionVisited.isReturn_() || trip.getIgnoredInstitutions().stream().anyMatch(place -> place.getId().equals(institution.getId()))) return;
 
         institutionVisited.setReturn_(true);
         this.institutionVisitedRepository.save(institutionVisited);
 
-        Delay delayReturn = this.calculateDelayHelper.execute(trip.getRoute().getGoingFinish(), LocalTime.now());
+        InstitutionRouteEntity institutionRoute = routeRepository.findInstitutionByRouteIdAndInstitutionId(
+                trip.getRoute().getId(), institution.getId()).orElseThrow(InstitutionNotFoundException::new);
+        Delay delayReturn = this.calculateDelayHelper.execute(institutionRoute.getInstitutionTimeFinish(), arrivalDate.toLocalTime());
         trip.addNewStatus(Progress.INSTITUTION_ARRIVAL, institution.getName(), delayReturn);
         tripRepository.save(trip);
         institutionArrivalNotificationEventSend.execute(this.tripNotificationEventFactory.institutionArrival(trip, institution, true));
+    }
+
+    private boolean allRequiredStopsVisitedInGoing(TripEntity trip) {
+        var visitedInstitutions = institutionVisitedRepository.findAllGoingByTripId(trip.getId()).stream()
+                .map(visit -> visit.getInstitution().getId()).collect(java.util.stream.Collectors.toSet());
+        var visitedBoardPoints = boardPointVisitedRepository.findAllGoingByTripId(trip.getId()).stream()
+                .map(visit -> visit.getBoardPoint().getId()).collect(java.util.stream.Collectors.toSet());
+        return trip.getRoute().getInstitutions().stream()
+                .map(link -> link.getInstitution().getId())
+                .filter(id -> trip.getIgnoredInstitutions().stream().noneMatch(place -> id.equals(place.getId())))
+                .allMatch(visitedInstitutions::contains)
+                && trip.getRoute().getBoardPoints().stream()
+                .map(link -> link.getBoardPoint().getId())
+                .filter(id -> trip.getIgnoredBoardPoints().stream().noneMatch(place -> id.equals(place.getId())))
+                .allMatch(visitedBoardPoints::contains);
     }
 }

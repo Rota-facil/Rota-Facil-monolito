@@ -5,6 +5,9 @@ import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.locationtech.jts.geom.Point;
+import org.locationtech.jts.geom.Coordinate;
+import org.locationtech.jts.geom.GeometryFactory;
+import org.locationtech.jts.geom.PrecisionModel;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
@@ -45,6 +48,10 @@ public class BoardPointEntity {
         if (data.name() != null) this.name = data.name();
         if (data.latitude() != null) this.latitude = data.latitude();
         if (data.longitude() != null) this.longitude = data.longitude();
+        if (data.latitude() != null || data.longitude() != null) {
+            this.geom = new GeometryFactory(new PrecisionModel(), 4326)
+                    .createPoint(new Coordinate(this.longitude, this.latitude));
+        }
     }
 
     public void deactivate() {

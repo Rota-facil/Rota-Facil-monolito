@@ -1,11 +1,11 @@
 package com.rota.facil.journey.persistence.repositories;
 
-import com.rota.facil.journey.http.dto.response.trips.TripResponse;
 import com.rota.facil.journey.domain.Progress;
 import com.rota.facil.journey.persistence.entities.TripEntity;
 import com.rota.facil.places.persistence.entitites.BoardPointEntity;
 import com.rota.facil.places.persistence.entitites.InstitutionEntity;
-import jakarta.validation.constraints.NotNull;
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -15,13 +15,16 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import javax.swing.text.html.Option;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @Repository
 public interface TripRepository extends JpaRepository<TripEntity, UUID> {
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TripEntity t WHERE t.id = :tripId AND t.active = true")
+    Optional<TripEntity> findByIdForUpdate(@Param("tripId") UUID tripId);
 
     long countByPrefectureIdAndActiveTrue(UUID prefectureId);
 
@@ -97,6 +100,7 @@ public interface TripRepository extends JpaRepository<TripEntity, UUID> {
     """)
     boolean existsInProgressTripByInstitutionId(@Param("institutionId") UUID institutionId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
         SELECT t FROM TripEntity t
         WHERE t.id = :tripId
@@ -109,6 +113,7 @@ public interface TripRepository extends JpaRepository<TripEntity, UUID> {
             @Param("driverId") UUID driverId
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<TripEntity> findTripByIdAndPrefectureId(UUID tripId, UUID prefectureId);
 
     @Query("""
@@ -137,9 +142,11 @@ public interface TripRepository extends JpaRepository<TripEntity, UUID> {
         INNER JOIN routes_institutions_tb ri USING(route_id)
         INNER JOIN institutions_tb i USING(institution_id)
         WHERE t.trip_id = :tripId
-        AND AND ST_DWithin(i.geom, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, 30)
+        AND ST_DWithin(i.geom, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, 30)
+        AND i.active = true
+        ORDER BY ST_Distance(i.geom, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography), i.institution_id
     """, nativeQuery = true)
-    Optional<InstitutionEntity> findInstitutionByIdAndCoordinates(@Param("tripId") UUID tripId, @Param("latitude") Double latitude, @Param("longitude") Double longitude);
+    List<InstitutionEntity> findInstitutionsByIdAndCoordinates(@Param("tripId") UUID tripId, @Param("latitude") Double latitude, @Param("longitude") Double longitude);
 
     @Query(value = """
         SELECT b.* FROM trips_tb t
@@ -147,9 +154,11 @@ public interface TripRepository extends JpaRepository<TripEntity, UUID> {
         INNER JOIN routes_board_points_tb rb USING(route_id)
         INNER JOIN board_points_tb b USING(board_point_id)
         WHERE t.trip_id = :tripId
-        AND AND ST_DWithin(b.geom, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, 30)
+        AND ST_DWithin(b.geom, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography, 30)
+        AND b.active = true
+        ORDER BY ST_Distance(b.geom, ST_SetSRID(ST_MakePoint(:longitude, :latitude), 4326)::geography), b.board_point_id
     """, nativeQuery = true)
-    Optional<BoardPointEntity> findBoardPointByIdAndCoordinates(@Param("tripId") UUID tripId, @Param("latitude") Double latitude, @Param("longitude") Double longitude);
+    List<BoardPointEntity> findBoardPointsByIdAndCoordinates(@Param("tripId") UUID tripId, @Param("latitude") Double latitude, @Param("longitude") Double longitude);
 
     @Query("""
         SELECT t FROM TripEntity t

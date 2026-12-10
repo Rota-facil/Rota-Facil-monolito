@@ -9,5 +9,5 @@ class TripEntityTest {
  @Test void shouldDecreaseStudents() { var trip=JourneyFixture.trip(); trip.increaseStudents(); trip.decreaseStudents(); assertEquals(0L,trip.getStudents()); }
  @Test void shouldDeactivate() { var trip=JourneyFixture.trip(); trip.deactivate(); assertFalse(trip.isActive()); }
  @Test void shouldCompareById() { var trip=JourneyFixture.trip(); var other=JourneyFixture.trip(); other.setId(trip.getId()); assertEquals(trip,other); assertEquals(trip.hashCode(),other.hashCode()); assertNotEquals(trip,JourneyFixture.trip()); }
- @Test void shouldUpdateCoordinates() { var trip=JourneyFixture.trip(); trip.updateCoordinates(-6.1,-38.2); assertEquals(-6.1,trip.getLatitude()); assertEquals(-38.2,trip.getLongitude()); assertEquals(4326,trip.getGeom().getSRID()); }
+ @Test void shouldUpdateCoordinates() { var trip=JourneyFixture.trip(); trip.updateCoordinates(-6.1,-38.2); assertEquals(-6.1,trip.getLatitude()); assertEquals(-38.2,trip.getLongitude()); assertEquals(4326,trip.getGeom().getSRID()); assertEquals(-38.2,trip.getGeom().getX()); assertEquals(-6.1,trip.getGeom().getY()); }
 }

@@ -31,7 +31,6 @@ public class ProcessBoardPointArrivalHelper {
     private final TripStatusRepository tripStatusRepository;
     private final TripRepository tripRepository;
     private final UserRepository userRepository;
-    private final IsTimeInIntervalHelper isTimeInIntervalHelper;
     private final CalculateDelayHelper calculateDelayHelper;
     private final TripUserRepository tripUserRepository;
     private final VehicleRepository vehicleRepository;
@@ -43,15 +42,13 @@ public class ProcessBoardPointArrivalHelper {
     public void execute(TripEntity trip, BoardPointEntity boardPoint, LocalDateTime arrivalDate) {
         var route = trip.getRoute();
 
-        boolean isGoing = !this.tripStatusRepository.existsByTripIdAndProgress(trip.getId(), Progress.STARTED_FINISHED)
-                && this.isTimeInIntervalHelper.execute(arrivalDate.toLocalTime(), route.getGoing(), route.getGoingFinish());
-        boolean isReturn = this.tripStatusRepository.existsByTripIdAndProgress(trip.getId(), Progress.RETURN_STARTED)
-                && this.isTimeInIntervalHelper.execute(arrivalDate.toLocalTime(), route.getReturn_(), route.getReturnFinish());
+        boolean isGoing = trip.getActualStatus() == Progress.STARTED;
+        boolean isReturn = trip.getActualStatus() == Progress.RETURN_STARTED;
         if (!isGoing && !isReturn) return;
 
         BoardPointVisitedEntity visited = this.boardPointVisitedRepository.findByBoardPointIdAndTripId(boardPoint.getId(), trip.getId())
                 .orElseGet(() -> BoardPointVisitedEntity.builder().boardPoint(boardPoint).trip(trip).build());
-        if (trip.getIgnoredBoardPoints().contains(boardPoint)) return;
+        if (trip.getIgnoredBoardPoints().stream().anyMatch(place -> place.getId().equals(boardPoint.getId()))) return;
 
         BoardPointRouteEntity routeBoardPoint = route.getBoardPoints().stream()
                 .filter(item -> item.getBoardPoint().getId().equals(boardPoint.getId()))
@@ -64,7 +61,7 @@ public class ProcessBoardPointArrivalHelper {
 
     public void processGoing(TripEntity trip, BoardPointEntity boardPoint, BoardPointRouteEntity routeBoardPoint,
                              BoardPointVisitedEntity visited, LocalDateTime arrivalDate) {
-        if (visited.isGoing() || trip.getIgnoredBoardPoints().contains(boardPoint)) return;
+        if (visited.isGoing() || trip.getIgnoredBoardPoints().stream().anyMatch(place -> place.getId().equals(boardPoint.getId()))) return;
 
         visited.setGoing(true);
         this.boardPointVisitedRepository.save(visited);
@@ -76,13 +73,15 @@ public class ProcessBoardPointArrivalHelper {
 
     public void processReturn(TripEntity trip, BoardPointEntity boardPoint, BoardPointRouteEntity routeBoardPoint,
                               BoardPointVisitedEntity visited, LocalDateTime arrivalDate) {
-        if (visited.isReturn_() || trip.getIgnoredBoardPoints().contains(boardPoint)) return;
+        if (trip.getIgnoredBoardPoints().stream().anyMatch(place -> place.getId().equals(boardPoint.getId()))) return;
 
-        visited.setReturn_(true);
-        this.boardPointVisitedRepository.save(visited);
-        Delay delay = this.calculateDelayHelper.execute(routeBoardPoint.getBoardTimeFinish(), arrivalDate.toLocalTime());
-        trip.addNewStatus(Progress.BOARD_POINT_ARRIVAL, boardPoint.getName(), delay);
-        boardPointArrivalNotificationEventSend.execute(this.tripNotificationEventFactory.boardPointArrival(trip, boardPoint, true));
+        if (!visited.isReturn_()) {
+            visited.setReturn_(true);
+            boardPointVisitedRepository.save(visited);
+            Delay delay = calculateDelayHelper.execute(routeBoardPoint.getBoardTimeFinish(), arrivalDate.toLocalTime());
+            trip.addNewStatus(Progress.BOARD_POINT_ARRIVAL, boardPoint.getName(), delay);
+            boardPointArrivalNotificationEventSend.execute(tripNotificationEventFactory.boardPointArrival(trip, boardPoint, true));
+        }
 
         if (!tripStatusRepository.existsByTripIdAndProgress(trip.getId(), Progress.RETURN_FINISHED)
                 && this.allInstitutionsAndBoardPointsVisitedInReturn(trip)) {

@@ -32,7 +32,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class InitTripUseCaseTest {
-    @Mock GeneratePathTripBrutForceHelper generatePathTripBrutForceHelper;
+    @Mock ValidateTripStartAccessHelper validateTripStartAccessHelper;
     @Mock GeneratePathTripNearestNeighborHelper generatePathTripNearestNeighborHelper;
     @Mock CalculateDelayHelper calculateDelayHelper;
     @Mock FindTripByIdAndPrefectureHelper findTripByIdAndPrefectureHelper;
@@ -60,6 +60,7 @@ class InitTripUseCaseTest {
         var notification = new TripStartedNotificationEvent(trip.getId(), trip.getPrefectureId(), trip.getName(),
                 new NotificationRecipient(user.getId(), user.getName()), List.of());
         when(findTripByIdAndPrefectureHelper.execute(trip.getId(), trip.getPrefectureId())).thenReturn(trip);
+        when(tripUserRepository.existsByTripIdAndGoingTrue(trip.getId())).thenReturn(true);
         when(calculateDelayHelper.execute(eq(route.getGoing()), any(LocalTime.class))).thenReturn(Delay.PUNCTUAL);
         when(registerIgnoredBoardPointsHelper.execute(trip, TripOrientation.GOING)).thenReturn(List.of());
         when(registerIgnoredInstitutionsHelper.execute(trip, TripOrientation.GOING)).thenReturn(List.of());
@@ -74,7 +75,8 @@ class InitTripUseCaseTest {
         assertEquals(request.longitude(), result.longitude());
         assertEquals(VehicleStatus.OPERATION, vehicle.getStatus());
         assertEquals(Delay.PUNCTUAL, trip.getTripStatus().getFirst().getDelay());
-        verify(generatePathTripNearestNeighborHelper).execute(List.of(), List.of(), trip);
+        verify(generatePathTripNearestNeighborHelper).execute(List.of(), List.of(), trip, TripOrientation.GOING);
+        verify(validateTripStartAccessHelper).execute(trip, user);
         verify(vehicleRepository).save(vehicle);
         verify(userRepository).save(user);
         verify(tripRepository).save(trip);
@@ -95,9 +97,19 @@ class InitTripUseCaseTest {
         var trip = TripEntity.builder().id(UUID.randomUUID()).actualStatus(Progress.STARTED).build();
         when(findTripByIdAndPrefectureHelper.execute(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
         assertThrows(TripCannotBeStartedException.class,
-                () -> useCase.execute(user, trip.getId(), new VehicleCoordinateRequest(0, 0)));
+                () -> useCase.execute(user, trip.getId(), new VehicleCoordinateRequest(0.0, 0.0)));
         assertEquals(Progress.STARTED, trip.getActualStatus());
         verifyNoInteractions(calculateDelayHelper, tripRepository, vehicleRepository, userRepository,
                 tripNotificationEventFactory, auditEventRequestedEventSend, tripStartedEventSend, tripStartedNotificationEventSend, tripMapper, generatePathTripNearestNeighborHelper);
     }
+
+    @Test void shouldRejectGoingWithoutStudentsBeforeChangingState() {
+        var user = TripUseCaseFixture.user(Role.DRIVER);
+        var trip = TripEntity.builder().id(UUID.randomUUID()).build();
+        when(findTripByIdAndPrefectureHelper.execute(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
+        assertThrows(TripCannotBeStartedException.class, () -> useCase.execute(user, trip.getId(), new VehicleCoordinateRequest(-6.1, -38.2)));
+        assertEquals(Progress.NOT_STARTED, trip.getActualStatus());
+        verifyNoInteractions(generatePathTripNearestNeighborHelper, tripRepository, tripStartedEventSend);
+    }
+
 }

@@ -38,4 +38,13 @@ class OSRMHttpClientTest {
         server.verify();
     }
 
+
+    @Test void shouldPreserveUnreachableDistancesAsInfinity() {
+        var mapper = new tools.jackson.databind.ObjectMapper();
+        var result = mapper.readValue("{\"code\":\"Ok\",\"distances\":[[0,null],[12,0]]}",
+                com.rota.facil.client.http.dto.response.osrm.DijkstraCoordinatesOSRMResponse.class);
+        assertEquals(Double.POSITIVE_INFINITY, result.distances()[0][1]);
+        assertEquals(12.0, result.distances()[1][0]);
+    }
+
 }

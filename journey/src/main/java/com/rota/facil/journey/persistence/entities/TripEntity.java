@@ -134,7 +134,7 @@ public class TripEntity {
     public void updateCoordinates(double latitude, double longitude) {
         this.latitude = latitude;
         this.longitude = longitude;
-        this.geom = new GeometryFactory(new PrecisionModel(), 4326).createPoint(new Coordinate(latitude, longitude));
+        this.geom = new GeometryFactory(new PrecisionModel(), 4326).createPoint(new Coordinate(longitude, latitude));
     }
 
     public void addNewStatus(Progress progress, Delay delay) {

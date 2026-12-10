@@ -59,9 +59,10 @@ public class TripController {
     public ResponseEntity<Void> process(
             @PathVariable UUID tripId,
             @RequestParam(value = "latitude") Double latitude,
-            @RequestParam(value = "longitude") Double longitude
+            @RequestParam(value = "longitude") Double longitude,
+            @AuthenticationPrincipal UserEntity currentUser
     ) {
-        this.processTripUseCase.execute(tripId, latitude, longitude);
+        this.processTripUseCase.execute(tripId, latitude, longitude, currentUser);
         return ResponseEntity.ok().build();
     }
 
@@ -113,9 +114,10 @@ public class TripController {
     @PostMapping("/{tripId}/return")
     public ResponseEntity<TripResponse> returnTrip(
             @PathVariable UUID tripId,
-            @AuthenticationPrincipal UserEntity currentUser
+            @AuthenticationPrincipal UserEntity currentUser,
+            @Valid @RequestBody(required = false) VehicleCoordinateRequest request
     ) {
-        return ResponseEntity.ok(this.returnTripUseCase.execute(currentUser, tripId));
+        return ResponseEntity.ok(this.returnTripUseCase.execute(currentUser, tripId, request));
     }
 
     @PostMapping("/{tripId}/cancel")

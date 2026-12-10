@@ -28,6 +28,9 @@ public interface InstitutionVisitedRepository extends JpaRepository<InstitutionV
     """)
     List<InstitutionEntity> findAllInstitutionsByTripId(@Param("tripId") UUID tripId);
 
+    @Query("SELECT visit FROM InstitutionVisitedEntity visit WHERE visit.trip.id = :tripId AND visit.going = true")
+    List<InstitutionVisitedEntity> findAllGoingByTripId(@Param("tripId") UUID tripId);
+
     @Query("""
         SELECT iv FROM InstitutionVisitedEntity iv
         WHERE iv.trip.id = :tripId

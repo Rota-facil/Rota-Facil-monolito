@@ -26,6 +26,9 @@ class BoardPointEntityTest {
   assertEquals("Novo local", entity.getName());
   assertEquals(-7.0, entity.getLatitude());
   assertEquals(-39.0, entity.getLongitude());
+  assertEquals(-39.0, entity.getGeom().getX());
+  assertEquals(-7.0, entity.getGeom().getY());
+  assertEquals(4326, entity.getGeom().getSRID());
   assertEquals(prefectureId, entity.getPrefectureId());
  }
  @Test void shouldPreserveFieldsWhenUpdateIsNull() {
