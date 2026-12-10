@@ -54,7 +54,7 @@ public class InitTripUseCase {
     public TripResponse execute(UserEntity currentUser, UUID tripId, VehicleCoordinateRequest request) {
         TripEntity trip = findTripByIdAndPrefectureHelper.execute(tripId, currentUser.getPrefecture().getId());
 
-
+        if (tripUserRepository.countStudentsToGoTrip(tripId, true, false) == 0) throw new TripCannotBeStartedException("A viagem precisa ter ao menos um aluno cadastrado");
         if (!Progress.NOT_STARTED.equals(trip.getActualStatus())) throw new TripCannotBeStartedException("A ida só pode ser iniciada quando a viagem ainda não foi iniciada");
 
         Delay delay = this.calculateDelayHelper.execute(trip.getRoute().getGoing(), LocalTime.now());
