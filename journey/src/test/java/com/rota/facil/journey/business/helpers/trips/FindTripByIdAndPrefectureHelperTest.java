@@ -29,4 +29,16 @@ class FindTripByIdAndPrefectureHelperTest {
   assertThrows(TripNotFoundException.class, () -> helper.execute(entity.getId(), entity.getPrefectureId()));
   verify(repository).findTripByIdAndPrefectureId(entity.getId(), entity.getPrefectureId());
  }
+
+ @Test void shouldLockTripForMutation() {
+  var entity = JourneyFixture.trip();
+  when(repository.findByIdAndPrefectureIdForUpdate(entity.getId(), entity.getPrefectureId())).thenReturn(Optional.of(entity));
+  assertSame(entity, helper.executeForUpdate(entity.getId(), entity.getPrefectureId()));
+  verify(repository).findByIdAndPrefectureIdForUpdate(entity.getId(), entity.getPrefectureId());
+  verify(repository, never()).findTripByIdAndPrefectureId(any(), any());
+ }
+ @Test void shouldRejectMissingTripForMutation() {
+  var entity = JourneyFixture.trip();
+  assertThrows(TripNotFoundException.class, () -> helper.executeForUpdate(entity.getId(), entity.getPrefectureId()));
+ }
 }

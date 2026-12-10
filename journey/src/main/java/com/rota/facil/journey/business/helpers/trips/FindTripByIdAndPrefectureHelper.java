@@ -17,4 +17,9 @@ public class FindTripByIdAndPrefectureHelper {
         return this.tripRepository.findTripByIdAndPrefectureId(tripId, prefectureId)
                 .orElseThrow(TripNotFoundException::new);
     }
+
+    public TripEntity executeForUpdate(UUID tripId, UUID prefectureId) {
+        return this.tripRepository.findByIdAndPrefectureIdForUpdate(tripId, prefectureId)
+                .orElseThrow(TripNotFoundException::new);
+    }
 }

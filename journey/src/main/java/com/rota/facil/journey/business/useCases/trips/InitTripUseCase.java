@@ -52,7 +52,7 @@ public class InitTripUseCase {
 
     @Transactional
     public TripResponse execute(UserEntity currentUser, UUID tripId, VehicleCoordinateRequest request) {
-        TripEntity trip = findTripByIdAndPrefectureHelper.execute(tripId, currentUser.getPrefecture().getId());
+        TripEntity trip = findTripByIdAndPrefectureHelper.executeForUpdate(tripId, currentUser.getPrefecture().getId());
 
         validateTripStartAccessHelper.execute(trip, currentUser);
         if (!Progress.NOT_STARTED.equals(trip.getActualStatus())) throw new TripCannotBeStartedException("A ida só pode ser iniciada quando a viagem ainda não foi iniciada");

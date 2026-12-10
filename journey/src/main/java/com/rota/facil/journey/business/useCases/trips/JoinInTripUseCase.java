@@ -42,7 +42,7 @@ public class JoinInTripUseCase {
     @Transactional
     public TripUserResponse execute(UUID tripId, UserEntity currentUser, JoinInTripRequest request) {
         if (!request.going() && !request.return_()) throw new InvalidTripGoingReturnException();
-        TripEntity tripFound = this.tripRepository.findTripByIdAndPrefectureId(tripId, currentUser.getPrefecture().getId())
+        TripEntity tripFound = this.tripRepository.findByIdAndPrefectureIdForUpdate(tripId, currentUser.getPrefecture().getId())
                 .orElseThrow(TripNotFoundException::new);
 
         if (this.tripUserRepository.findByTripIdAndUserId(tripId, currentUser.getId()).isPresent()) throw new StudentAlreadyInTripException();

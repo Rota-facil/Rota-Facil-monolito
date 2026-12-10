@@ -37,7 +37,7 @@ class ReturnTripUseCaseTest {
         var user = TripUseCaseFixture.user(Role.DRIVER);
         var trip = TripEntity.builder().id(UUID.randomUUID()).name("Viagem").actualStatus(Progress.STARTED_FINISHED)
                 .route(RouteEntity.builder().return_(LocalTime.of(17, 0)).build()).build();
-        when(findTripByIdAndPrefectureHelper.execute(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
+        when(findTripByIdAndPrefectureHelper.executeForUpdate(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
         when(tripUserRepository.existsReturningStudents(trip.getId())).thenReturn(true);
         when(tripRepository.save(trip)).thenReturn(trip);
         useCase.execute(user, trip.getId(), new com.rota.facil.journey.http.dto.response.trips.VehicleCoordinateRequest(-6.1, -38.2));
@@ -55,7 +55,7 @@ class ReturnTripUseCaseTest {
     void shouldRejectReturnFromOtherStates(Progress state) {
         var user = TripUseCaseFixture.user(Role.DRIVER);
         var trip = TripEntity.builder().id(UUID.randomUUID()).actualStatus(state).build();
-        when(findTripByIdAndPrefectureHelper.execute(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
+        when(findTripByIdAndPrefectureHelper.executeForUpdate(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
         assertThrows(TripCannotBeReturnInit.class, () -> useCase.execute(user, trip.getId(), new com.rota.facil.journey.http.dto.response.trips.VehicleCoordinateRequest(-6.1, -38.2)));
         verifyNoInteractions(tripRepository, generatePathTripNearestNeighborHelper, auditEventRequestedEventSend);
     }
@@ -63,7 +63,7 @@ class ReturnTripUseCaseTest {
     @Test void shouldRejectReturnWithoutStudentsBeforeChangingPositionOrState() {
         var user = TripUseCaseFixture.user(Role.DRIVER);
         var trip = TripEntity.builder().id(UUID.randomUUID()).actualStatus(Progress.STARTED_FINISHED).build();
-        when(findTripByIdAndPrefectureHelper.execute(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
+        when(findTripByIdAndPrefectureHelper.executeForUpdate(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
         assertThrows(TripCannotBeReturnInit.class, () -> useCase.execute(user, trip.getId(),
                 new com.rota.facil.journey.http.dto.response.trips.VehicleCoordinateRequest(-6.1, -38.2)));
         assertEquals(Progress.STARTED_FINISHED, trip.getActualStatus());
@@ -76,7 +76,7 @@ class ReturnTripUseCaseTest {
         var user = TripUseCaseFixture.user(Role.DRIVER);
         var trip = TripEntity.builder().id(UUID.randomUUID()).name("Viagem").actualStatus(Progress.STARTED_FINISHED)
                 .latitude(-6.5).longitude(-38.5).route(RouteEntity.builder().return_(LocalTime.of(17, 0)).build()).build();
-        when(findTripByIdAndPrefectureHelper.execute(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
+        when(findTripByIdAndPrefectureHelper.executeForUpdate(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
         when(tripUserRepository.existsReturningStudents(trip.getId())).thenReturn(true);
         when(tripRepository.save(trip)).thenReturn(trip);
         useCase.execute(user, trip.getId(), null);

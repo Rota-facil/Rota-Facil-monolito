@@ -266,6 +266,12 @@ Na criação manual, a verificação de duplicidade considera veículo, rota, pr
 
 Cancelar não apaga nem desativa o registro: viagens `CANCELLED` permanecem com `active=true` e continuam nas listagens e no histórico. A criação da substituta produz um novo registro e preserva as canceladas anteriores.
 
+### Consulta de detalhes da viagem
+
+`GET /trips/{tripId}` consulta a viagem pela prefeitura do usuário, sem lock de escrita. A montagem da resposta ocorre dentro de uma transação somente de leitura, incluindo as coleções relacionadas. Operações que alteram a viagem usam explicitamente a consulta com lock pessimista dentro de suas transações; o processamento de GPS mantém seu lock por viagem.
+
+O teste `TripDetailsPersistenceIT` cobre esse comportamento com Hibernate e PostGIS reais, sem Open Session in View. Para executá-lo, aponte `TRIP_TEST_JDBC_URL` para um banco **descartável** acessível com o usuário `postgres` sem senha e execute `mvn -pl journey -am test -Dtest=TripDetailsPersistenceIT -Dsurefire.failIfNoSpecifiedTests=false`. O teste cria e remove tabelas nesse banco; ele não faz parte da execução padrão de testes unitários.
+
 ### Processamento de GPS da viagem
 
 `POST /trips/{tripId}/process?latitude=...&longitude=...` recebe GPS do motorista responsável ou de um administrador da mesma prefeitura. O processamento usa lock pessimista por viagem e considera todos os locais ativos da rota dentro de 30 metros.

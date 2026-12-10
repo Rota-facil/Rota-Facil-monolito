@@ -38,7 +38,7 @@ class LeaveTripUseCaseTest {
         TripUserEntity enrollment = TripUserEntity.builder().trip(trip).student(user).build();
         NotificationRecipient recipient = new NotificationRecipient(user.getId(), user.getName());
         var notification = new StudentLeftTripNotificationEvent(trip.getId(), prefectureId, trip.getName(), null, recipient);
-        when(tripRepository.findTripByIdAndPrefectureId(trip.getId(), prefectureId)).thenReturn(Optional.of(trip));
+        when(tripRepository.findByIdAndPrefectureIdForUpdate(trip.getId(), prefectureId)).thenReturn(Optional.of(trip));
         when(tripUserRepository.findByTripIdAndUserId(trip.getId(), user.getId())).thenReturn(Optional.of(enrollment));
         when(factory.studentLeft(trip, recipient)).thenReturn(notification);
         useCase.execute(trip.getId(), user);
@@ -69,7 +69,7 @@ class LeaveTripUseCaseTest {
     @Test void shouldRejectMissingTrip() {
         var user = TripUseCaseFixture.user(Role.STUDENT);
         UUID id = UUID.randomUUID();
-        when(tripRepository.findTripByIdAndPrefectureId(id, user.getPrefecture().getId())).thenReturn(Optional.empty());
+        when(tripRepository.findByIdAndPrefectureIdForUpdate(id, user.getPrefecture().getId())).thenReturn(Optional.empty());
         assertThrows(TripNotFoundException.class, () -> useCase.execute(id, user));
         verifyNoInteractions(tripUserRepository, factory, auditEventRequestedEventSend, studentLeftTripNotificationEventSend);
         verify(tripRepository, never()).save(any());
@@ -78,7 +78,7 @@ class LeaveTripUseCaseTest {
     @Test void shouldRejectMissingEnrollment() {
         var user = TripUseCaseFixture.user(Role.STUDENT);
         var trip = TripEntity.builder().id(UUID.randomUUID()).build();
-        when(tripRepository.findTripByIdAndPrefectureId(trip.getId(), user.getPrefecture().getId())).thenReturn(Optional.of(trip));
+        when(tripRepository.findByIdAndPrefectureIdForUpdate(trip.getId(), user.getPrefecture().getId())).thenReturn(Optional.of(trip));
         when(tripUserRepository.findByTripIdAndUserId(trip.getId(), user.getId())).thenReturn(Optional.empty());
         assertThrows(TripUserNotFoundExeption.class, () -> useCase.execute(trip.getId(), user));
         verify(tripRepository, never()).save(any());

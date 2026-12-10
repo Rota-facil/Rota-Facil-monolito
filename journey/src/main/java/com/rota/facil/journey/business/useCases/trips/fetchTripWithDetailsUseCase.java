@@ -6,6 +6,7 @@ import com.rota.facil.journey.http.dto.response.trips.TripResponseWithDetailsRes
 import com.rota.facil.journey.persistence.mappers.TripMapper;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
@@ -15,6 +16,7 @@ public class fetchTripWithDetailsUseCase {
     private final FindTripByIdAndPrefectureHelper findTripByIdAndPrefectureHelper;
     private final TripMapper tripMapper;
 
+    @Transactional(readOnly = true)
     public TripResponseWithDetailsResponse execute(UserEntity currentUser, UUID tripId) {
         return this.tripMapper.mapWithDetails(
                 this.findTripByIdAndPrefectureHelper.execute(tripId, currentUser.getPrefecture().getId())

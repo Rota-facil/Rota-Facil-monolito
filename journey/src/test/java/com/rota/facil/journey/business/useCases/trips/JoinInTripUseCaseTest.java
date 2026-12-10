@@ -48,7 +48,7 @@ class JoinInTripUseCaseTest {
         return new JoinInTripRequest(UUID.randomUUID(), UUID.randomUUID(), true, false);
     }
     private void found(UserEntity user, TripEntity trip) {
-        when(tripRepository.findTripByIdAndPrefectureId(trip.getId(), user.getPrefecture().getId())).thenReturn(Optional.of(trip));
+        when(tripRepository.findByIdAndPrefectureIdForUpdate(trip.getId(), user.getPrefecture().getId())).thenReturn(Optional.of(trip));
     }
     @Test void shouldJoinTripAndPublishEvents() {
         var user = TripUseCaseFixture.user(Role.STUDENT);
@@ -103,7 +103,7 @@ class JoinInTripUseCaseTest {
     @Test void shouldRejectMissingTrip() {
         var user = TripUseCaseFixture.user(Role.STUDENT);
         var id = UUID.randomUUID();
-        when(tripRepository.findTripByIdAndPrefectureId(id, user.getPrefecture().getId())).thenReturn(Optional.empty());
+        when(tripRepository.findByIdAndPrefectureIdForUpdate(id, user.getPrefecture().getId())).thenReturn(Optional.empty());
         assertThrows(TripNotFoundException.class, () -> useCase.execute(id, user, request()));
         verifyNoInteractions(tripUserRepository, tripUserMapper, auditEventRequestedEventSend, studentJoinedTripNotificationEventSend, tripNotificationEventFactory);
     }

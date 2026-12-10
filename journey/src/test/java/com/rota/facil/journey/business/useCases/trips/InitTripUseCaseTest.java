@@ -59,7 +59,7 @@ class InitTripUseCaseTest {
         var emailEvent = new TripStartedEvent(trip.getId(), trip.getName(), List.of(), null);
         var notification = new TripStartedNotificationEvent(trip.getId(), trip.getPrefectureId(), trip.getName(),
                 new NotificationRecipient(user.getId(), user.getName()), List.of());
-        when(findTripByIdAndPrefectureHelper.execute(trip.getId(), trip.getPrefectureId())).thenReturn(trip);
+        when(findTripByIdAndPrefectureHelper.executeForUpdate(trip.getId(), trip.getPrefectureId())).thenReturn(trip);
         when(tripUserRepository.existsByTripIdAndGoingTrue(trip.getId())).thenReturn(true);
         when(calculateDelayHelper.execute(eq(route.getGoing()), any(LocalTime.class))).thenReturn(Delay.PUNCTUAL);
         when(registerIgnoredBoardPointsHelper.execute(trip, TripOrientation.GOING)).thenReturn(List.of());
@@ -95,7 +95,7 @@ class InitTripUseCaseTest {
     @Test void shouldRejectAlreadyStartedTrip() {
         var user = TripUseCaseFixture.user(Role.DRIVER);
         var trip = TripEntity.builder().id(UUID.randomUUID()).actualStatus(Progress.STARTED).build();
-        when(findTripByIdAndPrefectureHelper.execute(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
+        when(findTripByIdAndPrefectureHelper.executeForUpdate(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
         assertThrows(TripCannotBeStartedException.class,
                 () -> useCase.execute(user, trip.getId(), new VehicleCoordinateRequest(0.0, 0.0)));
         assertEquals(Progress.STARTED, trip.getActualStatus());
@@ -106,7 +106,7 @@ class InitTripUseCaseTest {
     @Test void shouldRejectGoingWithoutStudentsBeforeChangingState() {
         var user = TripUseCaseFixture.user(Role.DRIVER);
         var trip = TripEntity.builder().id(UUID.randomUUID()).build();
-        when(findTripByIdAndPrefectureHelper.execute(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
+        when(findTripByIdAndPrefectureHelper.executeForUpdate(trip.getId(), user.getPrefecture().getId())).thenReturn(trip);
         assertThrows(TripCannotBeStartedException.class, () -> useCase.execute(user, trip.getId(), new VehicleCoordinateRequest(-6.1, -38.2)));
         assertEquals(Progress.NOT_STARTED, trip.getActualStatus());
         verifyNoInteractions(generatePathTripNearestNeighborHelper, tripRepository, tripStartedEventSend);

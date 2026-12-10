@@ -33,7 +33,7 @@ public class LeaveTripUseCase {
 
     @Transactional
     public void execute(UUID tripId, UserEntity currentUser) {
-        TripEntity trip = tripRepository.findTripByIdAndPrefectureId(tripId, currentUser.getPrefecture().getId())
+        TripEntity trip = tripRepository.findByIdAndPrefectureIdForUpdate(tripId, currentUser.getPrefecture().getId())
                 .orElseThrow(TripNotFoundException::new);
         TripUserEntity tripUser = tripUserRepository.findByTripIdAndUserId(tripId, currentUser.getId())
                 .orElseThrow(TripUserNotFoundExeption::new);

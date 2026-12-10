@@ -113,8 +113,11 @@ public interface TripRepository extends JpaRepository<TripEntity, UUID> {
             @Param("driverId") UUID driverId
     );
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<TripEntity> findTripByIdAndPrefectureId(UUID tripId, UUID prefectureId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT t FROM TripEntity t WHERE t.id = :tripId AND t.prefectureId = :prefectureId")
+    Optional<TripEntity> findByIdAndPrefectureIdForUpdate(@Param("tripId") UUID tripId, @Param("prefectureId") UUID prefectureId);
 
     @Query("""
         SELECT b FROM TripEntity t

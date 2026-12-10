@@ -42,7 +42,7 @@ public class ReturnTripUseCase {
 
     @Transactional
     public TripResponse execute(UserEntity currentUser, UUID tripId, VehicleCoordinateRequest request) {
-        TripEntity tripFound = this.findTripByIdAndPrefectureHelper.execute(tripId, currentUser.getPrefecture().getId());
+        TripEntity tripFound = this.findTripByIdAndPrefectureHelper.executeForUpdate(tripId, currentUser.getPrefecture().getId());
 
         validateTripStartAccessHelper.execute(tripFound, currentUser);
         if (!Progress.STARTED_FINISHED.equals(tripFound.getActualStatus())) throw new TripCannotBeReturnInit("Para iniciar a volta, a ida deve ser finalizada");
