@@ -73,6 +73,7 @@ public class SecurityConfiguration {
                             .requestMatchers(HttpMethod.OPTIONS).permitAll()
                             .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
                             .requestMatchers("/auth/login", "/auth/register", "/auth/complete/google").permitAll()
+                            .requestMatchers(HttpMethod.POST, "/agents/radar").hasAnyRole("ADMIN", "SUPERUSER")
                             .requestMatchers("/audit/**").hasAnyRole("ADMIN", "SUPERUSER")
                             .requestMatchers(HttpMethod.GET, "/journey/metrics").hasRole("ADMIN")
 

@@ -1,6 +1,11 @@
 package com.rota.facil.security.oauth2.configuration;
 
 import com.rota.facil.users.persistence.entities.UserEntity;
+import com.rota.facil.security.service.RadarMcpTokenService;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
+import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -21,6 +26,7 @@ import org.springframework.security.web.SecurityFilterChain;
 
 import java.security.PublicKey;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Configuration
@@ -28,9 +34,13 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class McpResourceServerConfiguration {
     private final UserRepository userRepository;
+    private final RadarMcpTokenService radarMcpTokenService;
 
     @Value("${oauth2.issuer}")
     private String issuer;
+
+    @Value("${oauth2.resource-id}")
+    private String resourceId;
 
     @Value("${oauth2.protected-resource-metadata-url}")
     private String metadataUrl;
@@ -73,15 +83,26 @@ public class McpResourceServerConfiguration {
     @Bean
     public JwtDecoder mcpJwtDecoder(PublicKey publicKey) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey((java.security.interfaces.RSAPublicKey) publicKey).build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(issuer));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(issuer),
+                new JwtClaimValidator<List<String>>("aud", audience -> audience != null && audience.contains(resourceId))));
         return decoder;
     }
 
     private UsernamePasswordAuthenticationToken convert(Jwt jwt) {
-        UUID userId = UUID.fromString(jwt.getClaimAsString("userId"));
-        UUID prefectureId = UUID.fromString(jwt.getClaimAsString("prefectureId"));
+        UUID userId;
+        UUID prefectureId;
+        try {
+            userId = UUID.fromString(jwt.getClaimAsString("userId"));
+            prefectureId = UUID.fromString(jwt.getClaimAsString("prefectureId"));
+        } catch (IllegalArgumentException | NullPointerException exception) {
+            throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_TOKEN);
+        }
         UserEntity user = userRepository.findByIdAndPrefectureIdActive(userId, prefectureId)
-                .orElseThrow(() -> new IllegalArgumentException("Usuário MCP não elegível"));
+                .orElseThrow(() -> new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_TOKEN));
+        if ("radar".equals(jwt.getClaimAsString("integration"))) {
+            radarMcpTokenService.validateSession(jwt, user);
+        }
 
         JwtGrantedAuthoritiesConverter scopes = new JwtGrantedAuthoritiesConverter();
         var authorities = new ArrayList<>(scopes.convert(jwt));

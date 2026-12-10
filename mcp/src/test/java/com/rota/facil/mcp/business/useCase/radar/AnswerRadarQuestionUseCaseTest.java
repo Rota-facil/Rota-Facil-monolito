@@ -5,7 +5,7 @@ import com.rota.facil.client.http.dto.response.intelligence.RadarAgentResponse;
 import com.rota.facil.files.business.useCases.GenericUploadFileUseCase;
 import com.rota.facil.mcp.fixture.McpFixture;
 import com.rota.facil.mcp.http.dto.request.radar.RadarQuestionRequest;
-import com.rota.facil.security.business.helpers.FindUserTokenByUserIdHelper;
+import com.rota.facil.security.service.RadarMcpTokenService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
@@ -16,19 +16,19 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class AnswerRadarQuestionUseCaseTest {
-    @Mock FindUserTokenByUserIdHelper findUserTokenByUserIdHelper;
+    @Mock RadarMcpTokenService radarMcpTokenService;
     @Mock GenericUploadFileUseCase genericUploadFileUseCase;
     @Mock IntelligenceHttpClient intelligenceHttpClient;
     @InjectMocks AnswerRadarQuestionUseCase useCase;
     @Test void shouldAnswerWithoutFiles() {
         var user = McpFixture.user();
-        when(findUserTokenByUserIdHelper.execute(user.getId())).thenReturn(McpFixture.token());
-        var expected = new RadarAgentRequest("Rotas?", null, List.of(), "test-token");
+        when(radarMcpTokenService.issue(user)).thenReturn("mcp-delegation-token");
+        var expected = new RadarAgentRequest("Rotas?", null, List.of(), "mcp-delegation-token");
         when(intelligenceHttpClient.askRadarAgent(expected)).thenReturn(new RadarAgentResponse("r1", "Resposta"));
         var result = useCase.execute(user, new RadarQuestionRequest(null, "Rotas?"), null);
         assertEquals("r1", result.id());
         assertEquals("Resposta", result.answer());
-        verify(findUserTokenByUserIdHelper).execute(user.getId());
+        verify(radarMcpTokenService).issue(user);
         verify(intelligenceHttpClient).askRadarAgent(expected);
         verifyNoInteractions(genericUploadFileUseCase);
     }
@@ -36,9 +36,9 @@ class AnswerRadarQuestionUseCaseTest {
         var user = McpFixture.user();
         var file = McpFixture.file();
         var multipart = new MockMultipartFile("files", "relatorio.pdf", "application/pdf", new byte[]{1});
-        when(findUserTokenByUserIdHelper.execute(user.getId())).thenReturn(McpFixture.token());
+        when(radarMcpTokenService.issue(user)).thenReturn("mcp-delegation-token");
         when(genericUploadFileUseCase.execute(multipart, user)).thenReturn(file);
-        var expected = new RadarAgentRequest("Analise", null, List.of(new RadarAgentFileRequest(file.getId(), file.getOriginalFilename())), "test-token");
+        var expected = new RadarAgentRequest("Analise", null, List.of(new RadarAgentFileRequest(file.getId(), file.getOriginalFilename())), "mcp-delegation-token");
         when(intelligenceHttpClient.askRadarAgent(expected)).thenReturn(new RadarAgentResponse("r2", "Analise pronta"));
         var result = useCase.execute(user, new RadarQuestionRequest(null, "Analise"), List.of(multipart));
         assertEquals("r2", result.id());
@@ -49,14 +49,14 @@ class AnswerRadarQuestionUseCaseTest {
     @Test void shouldPropagateTokenFailureWithoutCallingAgent() {
         var user = McpFixture.user();
         var failure = new IllegalStateException("Token unavailable");
-        when(findUserTokenByUserIdHelper.execute(user.getId())).thenThrow(failure);
+        when(radarMcpTokenService.issue(user)).thenThrow(failure);
         assertSame(failure, assertThrows(IllegalStateException.class, () -> useCase.execute(user, new RadarQuestionRequest(null, "Rotas?"), List.of())));
         verifyNoInteractions(genericUploadFileUseCase, intelligenceHttpClient);
     }
     @Test void shouldPropagateAgentFailure() {
         var user = McpFixture.user();
-        when(findUserTokenByUserIdHelper.execute(user.getId())).thenReturn(McpFixture.token());
-        var expected = new RadarAgentRequest("Rotas?", null, List.of(), "test-token");
+        when(radarMcpTokenService.issue(user)).thenReturn("mcp-delegation-token");
+        var expected = new RadarAgentRequest("Rotas?", null, List.of(), "mcp-delegation-token");
         var failure = new IllegalStateException("Agent unavailable");
         when(intelligenceHttpClient.askRadarAgent(expected)).thenThrow(failure);
         assertSame(failure, assertThrows(IllegalStateException.class, () -> useCase.execute(user, new RadarQuestionRequest(null, "Rotas?"), List.of())));

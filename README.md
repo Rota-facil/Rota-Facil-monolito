@@ -395,6 +395,14 @@ O `SecurityConfiguration` desabilita CSRF para a API stateless, configura CORS p
 
 O filtro JWT extrai o e-mail do token, carrega o usuário e coloca `UserEntity` no `SecurityContext`. Os casos de uso continuam responsáveis por validar escopo da prefeitura e regras do domínio.
 
+### Autenticação do Radar no MCP
+
+Ao receber `POST /agents/radar`, o backend emite um JWT exclusivo para o MCP e o encaminha ao `intelligence-service` no campo interno `mcpAuthorization`. O Radar acessa diretamente o `server_url`; esse fluxo não usa túnel e não encaminha o access token de login para a OpenAI.
+
+A emissão exige administrador ou superusuário ativo, prefeitura ativa e sessão de login válida. O JWT é assinado com a chave RSA existente e contém emissor, audiência do MCP, usuário, prefeitura, perfil, escopos `mcp:read mcp:write`, identificador único e um hash que o vincula à sessão de login. As ferramentas continuam aplicando suas próprias permissões e o escopo da prefeitura.
+
+A validade padrão é de um ano (`RADAR_MCP_TOKEN_TTL_SECONDS=31536000`), limitada pela expiração da sessão de login. Cada pergunta recebe um novo token automaticamente. Logout, rotação do access token, desativação de conta/prefeitura ou mudança de perfil invalidam a delegação; não há armazenamento nem refresh token específico do Radar. O endpoint MCP valida assinatura, emissor, audiência, expiração e escopos, preservando o fluxo OAuth externo.
+
 ## Persistência e modelo de dados
 
 O sistema usa PostgreSQL com PostGIS:

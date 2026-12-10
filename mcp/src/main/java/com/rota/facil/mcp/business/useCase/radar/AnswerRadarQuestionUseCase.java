@@ -9,8 +9,7 @@ import com.rota.facil.files.business.useCases.GenericUploadFileUseCase;
 import com.rota.facil.files.persistence.entities.FileEntity;
 import com.rota.facil.mcp.http.dto.request.radar.RadarQuestionRequest;
 import com.rota.facil.mcp.http.dto.response.radar.RadarAnswerResponse;
-import com.rota.facil.security.business.helpers.FindUserTokenByUserIdHelper;
-import com.rota.facil.security.persistence.entities.UserTokenEntity;
+import com.rota.facil.security.service.RadarMcpTokenService;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,12 +20,12 @@ import java.util.List;
 @UseCase
 @RequiredArgsConstructor
 public class AnswerRadarQuestionUseCase {
-    private final FindUserTokenByUserIdHelper findUserTokenByUserIdHelper;
+    private final RadarMcpTokenService radarMcpTokenService;
     private final GenericUploadFileUseCase genericUploadFileUseCase;
     private final IntelligenceHttpClient intelligenceHttpClient;
 
     public RadarAnswerResponse execute(UserEntity currentUser, RadarQuestionRequest request, List<MultipartFile> files) {
-        UserTokenEntity tokenFound = this.findUserTokenByUserIdHelper.execute(currentUser.getId());
+        String mcpToken = this.radarMcpTokenService.issue(currentUser);
 
         List<FileEntity> uploadedFiles = new ArrayList<>();
 
@@ -38,7 +37,7 @@ public class AnswerRadarQuestionUseCase {
                 uploadedFiles.stream()
                         .map(file -> new RadarAgentFileRequest(file.getId(), file.getOriginalFilename()))
                         .toList(),
-                tokenFound.getAccessToken()
+                mcpToken
         );
         RadarAgentResponse response = this.intelligenceHttpClient.askRadarAgent(intelligenceRequest);
 
