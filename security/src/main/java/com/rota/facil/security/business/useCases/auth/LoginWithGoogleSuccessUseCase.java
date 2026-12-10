@@ -7,6 +7,9 @@ import com.rota.facil.security.persistence.entities.UserTokenEntity;
 import com.rota.facil.security.persistence.repositories.TokenCompleteGoogleLoginRepository;
 import com.rota.facil.security.persistence.repositories.UserTokenRepository;
 import com.rota.facil.security.service.JWTService;
+import com.rota.facil.security.oauth2.configuration.OAuth2ConnectLoginSuccessHandler;
+import com.rota.facil.security.user.details.AuthenticatedUser;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import com.rota.facil.users.domain.Role;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
@@ -44,8 +47,16 @@ public class LoginWithGoogleSuccessUseCase implements AuthenticationSuccessHandl
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException, ServletException {
         SavedRequest savedRequest = new HttpSessionRequestCache().getRequest(request, response);
         if (savedRequest != null && savedRequest.getRedirectUrl().contains("/oauth2/authorize")) {
-            new HttpSessionRequestCache().removeRequest(request, response);
-            response.sendRedirect(savedRequest.getRedirectUrl());
+            OAuth2AuthenticationToken googleAuthentication = (OAuth2AuthenticationToken) authentication;
+            String email = googleAuthentication.getPrincipal().getAttribute("email");
+            UserEntity account = "google-prefecture".equals(googleAuthentication.getAuthorizedClientRegistrationId())
+                    && email != null ? userRepository.findByEmailAndActiveTrue(email).orElse(null) : null;
+            Authentication municipalAuthentication = authentication;
+            if (account != null) {
+                var details = new AuthenticatedUser(account);
+                municipalAuthentication = UsernamePasswordAuthenticationToken.authenticated(details, null, details.getAuthorities());
+            }
+            new OAuth2ConnectLoginSuccessHandler().onAuthenticationSuccess(request, response, municipalAuthentication);
             return;
         }
 

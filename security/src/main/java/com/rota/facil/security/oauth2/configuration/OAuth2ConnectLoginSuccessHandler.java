@@ -1,6 +1,7 @@
 package com.rota.facil.security.oauth2.configuration;
 
 import com.rota.facil.security.user.details.AuthenticatedUser;
+import com.rota.facil.users.domain.Role;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,7 +27,10 @@ public class OAuth2ConnectLoginSuccessHandler extends SavedRequestAwareAuthentic
         if (!(authentication.getPrincipal() instanceof AuthenticatedUser account)
                 || account.getUser().getId() == null
                 || account.getUser().getPrefecture() == null
-                || account.getUser().getPrefecture().getId() == null) {
+                || account.getUser().getPrefecture().getId() == null
+                || !Boolean.TRUE.equals(account.getUser().getActive())
+                || !Boolean.TRUE.equals(account.getUser().getPrefecture().getActive())
+                || (account.getUser().getRole() != Role.ADMIN && account.getUser().getRole() != Role.SUPERUSER)) {
             SecurityContextHolder.setContext(context);
             sessions.saveContext(context, request, response);
             getRedirectStrategy().sendRedirect(request, response, "/oauth2/connect/login?ineligible");

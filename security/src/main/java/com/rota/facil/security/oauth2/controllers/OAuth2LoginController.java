@@ -1,85 +1,50 @@
 package com.rota.facil.security.oauth2.controllers;
 
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.web.csrf.CsrfToken;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.util.HtmlUtils;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 
 @RestController
 public class OAuth2LoginController {
-
-    @GetMapping(
-            value = "/oauth2/connect/login",
-            produces = MediaType.TEXT_HTML_VALUE
-    )
-    public String login(
-            CsrfToken csrfToken,
-            @RequestParam(name = "error", required = false) String error,
-            @RequestParam(name = "expired", required = false) String expired,
-            @RequestParam(name = "ineligible", required = false) String ineligible
-    ) {
+    @GetMapping(value = "/oauth2/connect/login", produces = MediaType.TEXT_HTML_VALUE)
+    public String login(CsrfToken csrfToken,
+                        @RequestParam(name = "error", required = false) String error,
+                        @RequestParam(name = "expired", required = false) String expired,
+                        @RequestParam(name = "ineligible", required = false) String ineligible) throws IOException {
         String feedback = "";
         if (error != null) {
-            feedback = "<p role=\"alert\">Não foi possível entrar. Confira o e-mail e a senha da sua conta do Rota Fácil.</p>";
+            feedback = "Não foi possível entrar. Confira o e-mail e a senha da sua conta do Rota Fácil.";
         } else if (ineligible != null) {
-            feedback = "<p role=\"alert\">Entre com uma conta vinculada a uma prefeitura para conectar ao ChatGPT.</p>";
+            feedback = "Entre novamente com uma conta de administrador ou gestor de uma prefeitura ativa para conectar ao ChatGPT.";
         } else if (expired != null) {
-            feedback = "<p role=\"alert\">Abra a conexão novamente no ChatGPT para continuar.</p>";
+            feedback = "Abra a conexão novamente no ChatGPT para continuar.";
         }
-        return """
-                <!DOCTYPE html>
-                <html lang="pt-BR">
-                <head>
-                    <meta charset="UTF-8">
-                    <title>Conectar ao Rota Fácil</title>
-                </head>
-                <body>
+        return new ClassPathResource("oauth2/connect-login.html").getContentAsString(StandardCharsets.UTF_8)
+                .replace("{{feedback}}", HtmlUtils.htmlEscape(feedback))
+                .replace("{{csrfName}}", HtmlUtils.htmlEscape(csrfToken.getParameterName()))
+                .replace("{{csrfToken}}", HtmlUtils.htmlEscape(csrfToken.getToken()));
+    }
 
-                    <h1>Rota Fácil</h1>
-
-                    <h2>Entre na sua conta</h2>
-
-                    %s
-
-                    <form method="POST"
-                          action="/oauth2/connect/login">
-
-                        <input type="hidden"
-                               name="%s"
-                               value="%s">
-
-                        <label>E-mail</label>
-                        <input type="email"
-                               name="email"
-                               required>
-
-                        <br>
-
-                        <label>Senha</label>
-                        <input type="password"
-                               name="password"
-                               required>
-
-                        <br>
-
-                        <button type="submit">
-                            Entrar
-                        </button>
-
-                    </form>
-
-                    <p>ou</p>
-                    <a href="/oauth2/authorization/google-prefecture">
-                        Entrar com Google
-                    </a>
-
-                </body>
-                </html>
-                """.formatted(
-                feedback,
-                csrfToken.getParameterName(),
-                csrfToken.getToken()
-        );
+    @GetMapping("/oauth2/connect/assets/{name}")
+    public ResponseEntity<Resource> asset(@PathVariable String name) {
+        String type = switch (name) {
+            case "logo.png" -> "image/png";
+            case "google.svg" -> "image/svg+xml";
+            case "plus-jakarta-sans.woff2", "inter.woff2" -> "font/woff2";
+            case "OFL.txt", "inter-OFL.txt" -> "text/plain;charset=UTF-8";
+            default -> null;
+        };
+        if (type == null) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok().cacheControl(CacheControl.maxAge(Duration.ofDays(1)))
+                .contentType(MediaType.parseMediaType(type))
+                .body(new ClassPathResource("oauth2/assets/" + name));
     }
 }

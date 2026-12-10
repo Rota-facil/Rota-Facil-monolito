@@ -159,6 +159,89 @@ class OAuth2ClientRegistrationTest {
         assertEquals("test-state", resumed.getQueryParams().getFirst("state"));
     }
 
+
+    @Test void shouldRenderBrandedLoginAndAcceptItsActualCsrfToken() throws Exception {
+        var page = mvc.perform(get("/oauth2/connect/login"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Painel administrativo do transporte escolar municipal")))
+                .andExpect(content().string(containsString("/oauth2/connect/assets/logo.png")))
+                .andExpect(content().string(containsString("autocomplete=\"current-password\"")))
+                .andReturn();
+        var csrfField = java.util.regex.Pattern.compile("name=\"_csrf\" value=\"([^\"]+)\"")
+                .matcher(page.getResponse().getContentAsString());
+        org.junit.jupiter.api.Assertions.assertTrue(csrfField.find());
+        mvc.perform(post("/oauth2/connect/login").session((MockHttpSession)page.getRequest().getSession(false))
+                        .param("_csrf", csrfField.group(1)).param("email", "missing@example.test").param("password", "wrong"))
+                .andExpect(redirectedUrl("/oauth2/connect/login?error"));
+        mvc.perform(get("/oauth2/connect/assets/logo.png")).andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"));
+        mvc.perform(get("/oauth2/connect/assets/plus-jakarta-sans.woff2")).andExpect(status().isOk());
+        mvc.perform(get("/oauth2/connect/assets/unknown.txt")).andExpect(status().isNotFound());
+    }
+
+    @Test void shouldRecoverStaleGoogleSessionInsteadOfReturning403() throws Exception {
+        var user = UserFixture.validUser();
+        var google = com.rota.facil.security.fixture.GoogleLoginFixture.authentication(user, "google-prefecture");
+        var client = RegisteredClient.withId("stale-google-id").clientId("stale-google-client")
+                .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri("https://client.example/callback").scope("mcp:read")
+                .clientSettings(ClientSettings.builder().requireProofKey(true).build()).build();
+        when(jdbcTemplate.query(contains("client_id = ?"),
+                org.mockito.ArgumentMatchers.<RowMapper<RegisteredClient>>any(), eq(client.getClientId())))
+                .thenReturn(List.of(client));
+        var result = mvc.perform(get("/oauth2/authorize")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication(google))
+                        .queryParam("response_type", "code").queryParam("client_id", client.getClientId())
+                        .queryParam("redirect_uri", "https://client.example/callback").queryParam("scope", "mcp:read")
+                        .queryParam("code_challenge", "S256lHxZxb8ZDn4YtqGxjR2WopL1EmCyh9EkMvU5zaQ")
+                        .queryParam("code_challenge_method", "S256").queryParam("state", "stale-state"))
+                .andExpect(redirectedUrl("/oauth2/connect/login?ineligible")).andReturn();
+        var saved = new org.springframework.security.web.savedrequest.HttpSessionRequestCache()
+                .getRequest(result.getRequest(), result.getResponse());
+        org.junit.jupiter.api.Assertions.assertNotNull(saved);
+        org.junit.jupiter.api.Assertions.assertTrue(saved.getRedirectUrl().contains("state=stale-state"));
+    }
+
+
+    @Test void shouldCompleteAuthorizationAfterMunicipalGoogleLogin() throws Exception {
+        var user = UserFixture.validUser();
+        user.setRole(Role.ADMIN);
+        user.setPrefecture(AccountFixture.prefecture());
+        when(users.findByEmailAndActiveTrue(user.getEmail())).thenReturn(Optional.of(user));
+        var client = RegisteredClient.withId("google-flow-id").clientId("google-flow-client")
+                .clientAuthenticationMethod(ClientAuthenticationMethod.NONE)
+                .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
+                .redirectUri("https://client.example/callback").scope("mcp:read")
+                .clientSettings(ClientSettings.builder().requireProofKey(true).build()).build();
+        when(jdbcTemplate.query(contains("client_id = ?"),
+                org.mockito.ArgumentMatchers.<RowMapper<RegisteredClient>>any(), eq(client.getClientId())))
+                .thenReturn(List.of(client));
+        var authorization = mvc.perform(get("/oauth2/authorize")
+                        .queryParam("response_type", "code").queryParam("client_id", client.getClientId())
+                        .queryParam("redirect_uri", "https://client.example/callback").queryParam("scope", "mcp:read")
+                        .queryParam("code_challenge", "S256lHxZxb8ZDn4YtqGxjR2WopL1EmCyh9EkMvU5zaQ")
+                        .queryParam("code_challenge_method", "S256").queryParam("state", "google-state"))
+                .andExpect(redirectedUrl("/oauth2/connect/login")).andReturn();
+        var callback = new org.springframework.mock.web.MockHttpServletRequest("GET", "/login/oauth2/code/google-prefecture");
+        callback.setSession(authorization.getRequest().getSession(false));
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        var handler = new com.rota.facil.security.business.useCases.auth.LoginWithGoogleSuccessUseCase(
+                org.mockito.Mockito.mock(com.rota.facil.security.business.helpers.FindUserTokenByUserIdHelper.class), users,
+                org.mockito.Mockito.mock(com.rota.facil.security.persistence.repositories.UserTokenRepository.class),
+                org.mockito.Mockito.mock(com.rota.facil.security.persistence.repositories.TokenCompleteGoogleLoginRepository.class),
+                org.mockito.Mockito.mock(com.rota.facil.security.service.JWTService.class));
+        handler.onAuthenticationSuccess(callback, response,
+                com.rota.facil.security.fixture.GoogleLoginFixture.authentication(user, "google-prefecture"));
+        var completed = mvc.perform(get(java.net.URI.create(response.getRedirectedUrl()))
+                        .session((MockHttpSession)callback.getSession(false)))
+                .andExpect(status().isFound()).andReturn();
+        var redirect = UriComponentsBuilder.fromUriString(completed.getResponse().getRedirectedUrl()).build();
+        assertEquals("client.example", redirect.getHost());
+        assertEquals("google-state", redirect.getQueryParams().getFirst("state"));
+        org.junit.jupiter.api.Assertions.assertNotNull(redirect.getQueryParams().getFirst("code"));
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
     @EnableWebSecurity

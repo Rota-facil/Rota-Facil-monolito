@@ -140,4 +140,47 @@ class LoginWithGoogleSuccessUseCaseTest {
         verify(userTokenRepository).deleteByUserId(user.getId());
         verifyNoInteractions(tokenCompleteGoogleLoginRepository);
     }
+
+    @AfterEach void clearSecurityContext() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+
+    @Test void shouldConvertGoogleAccountToMunicipalSessionBeforeResumingAuthorization() throws Exception {
+        var user = UserFixture.validUser();
+        user.setRole(Role.ADMIN);
+        user.setPrefecture(AccountFixture.prefecture());
+        when(userRepository.findByEmailAndActiveTrue(user.getEmail())).thenReturn(Optional.of(user));
+        var authorization = new MockHttpServletRequest("GET", "/oauth2/authorize");
+        authorization.setQueryString("client_id=chatgpt&state=test-state&code_challenge=test-challenge");
+        new org.springframework.security.web.savedrequest.HttpSessionRequestCache().saveRequest(authorization, new MockHttpServletResponse());
+        var callback = new MockHttpServletRequest("GET", "/login/oauth2/code/google-prefecture");
+        callback.setSession(authorization.getSession());
+        var result = new MockHttpServletResponse();
+        useCase.onAuthenticationSuccess(callback, result, GoogleLoginFixture.authentication(user, "google-prefecture"));
+        assertTrue(result.getRedirectedUrl().contains("/oauth2/authorize?"));
+        assertTrue(result.getRedirectedUrl().contains("state=test-state"));
+        assertTrue(result.getRedirectedUrl().contains("code_challenge=test-challenge"));
+        var stored = (org.springframework.security.core.context.SecurityContext) callback.getSession().getAttribute(
+                org.springframework.security.web.context.HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
+        assertEquals(user.getId().toString(), stored.getAuthentication().getPrincipal());
+        assertEquals(user.getPrefecture().getId().toString(), stored.getAuthentication().getDetails());
+        assertTrue(stored.getAuthentication().getAuthorities().stream().anyMatch(role -> role.getAuthority().equals("ROLE_ADMIN")));
+        verifyNoInteractions(jwtService, findUserTokenByUserIdHelper, userTokenRepository);
+    }
+
+    @Test void shouldShowLoginFeedbackForIneligibleGoogleAccount() throws Exception {
+        var user = UserFixture.validUser();
+        user.setPrefecture(AccountFixture.prefecture());
+        when(userRepository.findByEmailAndActiveTrue(user.getEmail())).thenReturn(Optional.of(user));
+        var authorization = new MockHttpServletRequest("GET", "/oauth2/authorize");
+        new org.springframework.security.web.savedrequest.HttpSessionRequestCache().saveRequest(authorization, new MockHttpServletResponse());
+        var callback = new MockHttpServletRequest();
+        callback.setSession(authorization.getSession());
+        var result = new MockHttpServletResponse();
+        useCase.onAuthenticationSuccess(callback, result, GoogleLoginFixture.authentication(user, "google-prefecture"));
+        assertEquals("/oauth2/connect/login?ineligible", result.getRedirectedUrl());
+        assertNull(org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication());
+        verifyNoInteractions(jwtService, userTokenRepository);
+    }
+
 }

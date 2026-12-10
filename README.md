@@ -395,6 +395,12 @@ O `SecurityConfiguration` desabilita CSRF para a API stateless, configura CORS p
 
 O filtro JWT extrai o e-mail do token, carrega o usuário e coloca `UserEntity` no `SecurityContext`. Os casos de uso continuam responsáveis por validar escopo da prefeitura e regras do domínio.
 
+### Conexão OAuth do ChatGPT
+
+A conexão externa usa `/oauth2/authorize` e o login em `/oauth2/connect/login`, com o mesmo visual do painel administrativo. Logo, fontes e ícone Google são servidos pelo backend em `/oauth2/connect/assets/**`, sem depender do frontend ou de CDN. O formulário mantém sessão e proteção CSRF.
+
+Tanto o login com senha quanto com Google exigem administrador ou superusuário ativo vinculado a uma prefeitura ativa. No retorno do Google, a identidade externa é associada à conta municipal e convertida em principal de usuário/prefeitura antes de retomar a autorização original, preservando `state`, PKCE, escopos e callback. Sessões Google antigas sem perfil municipal voltam ao login com orientação, em vez de retornar 403. O login Google habitual do painel e do aplicativo mantém seu fluxo anterior.
+
 ### Autenticação do Radar no MCP
 
 Ao receber `POST /agents/radar`, o backend emite um JWT exclusivo para o MCP e o encaminha ao `intelligence-service` no campo interno `mcpAuthorization`. O Radar acessa diretamente o `server_url`; esse fluxo não usa túnel e não encaminha o access token de login para a OpenAI.

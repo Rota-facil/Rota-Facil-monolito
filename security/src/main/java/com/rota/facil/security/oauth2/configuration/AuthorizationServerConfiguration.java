@@ -18,6 +18,8 @@ import org.springframework.security.oauth2.server.authorization.OAuth2ClientRegi
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
@@ -91,7 +93,18 @@ public class AuthorizationServerConfiguration {
                 )
                 .requestCache(cache -> cache.requestCache(authorizationRequestCache))
                 .exceptionHandling(exception ->
-                        exception.defaultAuthenticationEntryPointFor(
+                        exception.accessDeniedHandler((request, response, denied) -> {
+                            if (!browserAuthorization.matches(request)) {
+                                response.sendError(403);
+                                return;
+                            }
+                            // Clear stale Google sessions without losing the original OAuth/PKCE request.
+                            authorizationRequestCache.saveRequest(request, response);
+                            var context = SecurityContextHolder.createEmptyContext();
+                            SecurityContextHolder.setContext(context);
+                            new HttpSessionSecurityContextRepository().saveContext(context, request, response);
+                            response.sendRedirect(request.getContextPath() + "/oauth2/connect/login?ineligible");
+                        }).defaultAuthenticationEntryPointFor(
                                 new LoginUrlAuthenticationEntryPoint("/oauth2/connect/login"),
                                 browserAuthorization
                         )

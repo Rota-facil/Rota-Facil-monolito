@@ -23,7 +23,7 @@ public class OAuth2LoginConfiguration {
                 .authenticationProvider(authenticationProvider)
                 .authorizeHttpRequests(authorize ->
                         authorize
-                                .requestMatchers("/oauth2/connect/login")
+                                .requestMatchers("/oauth2/connect/login", "/oauth2/connect/assets/**")
                                 .permitAll()
                                 .anyRequest()
                                 .authenticated()
