@@ -12,6 +12,8 @@ import com.rota.facil.prefectures.http.dto.response.prefecture.CreatePrefectureR
 import com.rota.facil.prefectures.http.dto.response.prefecture.PrefectureResponse;
 import com.rota.facil.prefectures.http.dto.response.prefecture.PrefectureOverviewResponse;
 import jakarta.validation.Valid;
+import com.rota.facil.messaging.audit.AuditActor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -62,8 +64,9 @@ public class PrefectureController {
     }
 
     @DeleteMapping("/{prefectureId}")
-    public ResponseEntity<Void> deletePrefecture(@PathVariable UUID prefectureId) {
-        deletePrefectureUseCase.execute(prefectureId);
+    public ResponseEntity<Void> deletePrefecture(@PathVariable UUID prefectureId,
+            @AuthenticationPrincipal(expression = "new com.rota.facil.messaging.audit.AuditActor(id, name, email, role.name())") AuditActor actor) {
+        deletePrefectureUseCase.execute(prefectureId, actor);
         return ResponseEntity.ok().build();
     }
 }

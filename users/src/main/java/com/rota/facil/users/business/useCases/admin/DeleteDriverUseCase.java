@@ -1,5 +1,7 @@
 package com.rota.facil.users.business.useCases.admin;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.UserAccountStatusChangedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.messaging.events.internal.UserAccountStatusChangedEvent;
@@ -36,7 +38,7 @@ public class DeleteDriverUseCase {
                 currentUser.getRole().name(),
                 currentUser.getPrefecture().getId(),
                 true,
-                "Conta do motorista desativada",
+                AuditDetails.action(currentUser.getName(), "desativou a conta do motorista", driver.getName(), driver.getId()),
                 java.util.Map.of("active", activeBefore),
                 java.util.Map.of("active", false),
                 java.util.List.of("active")

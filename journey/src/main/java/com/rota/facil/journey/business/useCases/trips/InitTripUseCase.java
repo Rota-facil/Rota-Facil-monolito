@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.messaging.send.TripStartedEventSend;
 import com.rota.facil.messaging.send.TripStartedNotificationEventSend;
@@ -73,7 +75,7 @@ public class InitTripUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "TRIP_STARTED", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Motorista iniciou a ida da viagem", java.util.Map.of("status", "NOT_STARTED"),
+                AuditDetails.action(currentUser.getName(), "iniciou a ida da viagem", savedTrip.getName(), savedTrip.getId()), java.util.Map.of("status", "NOT_STARTED"),
                 java.util.Map.of("status", "STARTED"), java.util.List.of("status")
         ));
         return tripMapper.map(savedTrip);

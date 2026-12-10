@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.messaging.send.TripCancelledEventSend;
 import com.rota.facil.messaging.send.TripCancelledNotificationEventSend;
@@ -43,6 +45,8 @@ public class CancelTripUseCase {
             throw new TripAlreadyCancelledException();
         }
 
+        var before = AuditDetails.snapshot("status", trip.getActualStatus(), "reasonOfCancellation", trip.getReasonOfCancellation());
+
         TripStatusEntity status = TripStatusEntity.builder()
                 .trip(trip)
                 .delay(Delay.PUNCTUAL)
@@ -60,11 +64,13 @@ public class CancelTripUseCase {
         TripEntity savedTrip = tripRepository.save(trip);
         tripCancelledEventSend.execute(this.tripNotificationEventFactory.cancelled(savedTrip));
         tripCancelledNotificationEventSend.execute(this.tripNotificationEventFactory.cancelledNotification(savedTrip));
+        var after = AuditDetails.snapshot("status", savedTrip.getActualStatus(), "reasonOfCancellation", savedTrip.getReasonOfCancellation());
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Viagem cancelada", java.util.Map.of("status", "IN_PROGRESS"),
-                java.util.Map.of("status", "CANCELLED"), java.util.List.of("status", "reasonOfCancellation")
+                AuditDetails.action(currentUser.getName(), "cancelou a viagem", savedTrip.getName(), savedTrip.getId())
+                        + " Motivo: " + request.reasonOfCancellation() + ".",
+                before, after, AuditDetails.changedFields(before, after)
         ));
         return tripMapper.map(savedTrip);
     }

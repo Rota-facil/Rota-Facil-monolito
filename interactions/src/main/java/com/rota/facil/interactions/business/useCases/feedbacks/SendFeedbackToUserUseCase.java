@@ -1,5 +1,7 @@
 package com.rota.facil.interactions.business.useCases.feedbacks;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.interactions.http.exceptions.EvaluateYourSelfException;
 import com.rota.facil.interactions.http.exceptions.EvaluationSameRoleException;
@@ -45,7 +47,8 @@ public class SendFeedbackToUserUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "FEEDBACK_SENT", "FEEDBACK", savedFeedback.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Usuário enviou feedback para outro usuário", java.util.Map.of(),
+                AuditDetails.action(currentUser.getName(), "enviou uma avaliação para", receiver.getName(), receiver.getId())
+                        + " Nota: " + request.note() + ".", java.util.Map.of(),
                 java.util.Map.of("receiverId", receiver.getId(), "note", request.note()),
                 java.util.List.of("feedback", "note")
         ));

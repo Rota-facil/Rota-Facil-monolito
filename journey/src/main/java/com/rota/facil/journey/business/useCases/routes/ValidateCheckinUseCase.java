@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.routes;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.journey.domain.Presence;
 import com.rota.facil.journey.http.dto.request.routes.UserLocationCheakinRequest;
@@ -23,13 +25,15 @@ public class ValidateCheckinUseCase {
         TripUserEntity tripUser = this.tripUserRepository.findTripNotStartedByLatitudeAndLongitude(tripId, request.latitude(), request.longitude(), currentUser.getId())
                 .orElseThrow(TripUserNotFoundExeption::new);
 
+        var before = AuditDetails.snapshot("presence", tripUser.getPresence());
         tripUser.setPresence(Presence.CHECKIN);
 
         this.tripUserRepository.save(tripUser);
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "STUDENT_CHECKIN", "TRIP", tripId, currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Aluno realizou check-in na viagem", java.util.Map.of("presence", "PENDING"),
+                AuditDetails.action(currentUser.getName(), "realizou check-in na viagem",
+                        tripUser.getTrip() == null ? null : tripUser.getTrip().getName(), tripId), before,
                 java.util.Map.of("presence", "CHECKIN"), java.util.List.of("presence")
         ));
     }

@@ -1,5 +1,7 @@
 package com.rota.facil.places.business.useCases.boardpoints;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.places.http.dto.request.boardpoints.CreateBoardPointRequest;
 import com.rota.facil.places.http.dto.response.boardpoints.CreateBoardPointResponse;
@@ -36,8 +38,8 @@ public class CreateBoardPointUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "CREATE", "BOARD_POINT", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Ponto de embarque criado", java.util.Map.of(),
-                java.util.Map.of("active", saved.getActive()), java.util.List.of("active")
+                AuditDetails.action(currentUser.getName(), "criou o ponto de embarque", saved.getName(), saved.getId()), java.util.Map.of(),
+                AuditDetails.snapshot("name", saved.getName(), "active", saved.getActive()), java.util.List.of("name", "active")
         ));
         return this.boardPointMapper.map(saved);
     }

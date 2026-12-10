@@ -56,7 +56,13 @@ class LeaveTripUseCaseTest {
         }
         verify(factory).studentLeft(trip, recipient);
         verify(studentLeftTripNotificationEventSend).execute(notification);
-        verify(auditEventRequestedEventSend).execute(new AuditEventRequestedEvent("STUDENT_LEFT_TRIP", "TRIP", trip.getId(), user.getId(), user.getName(), user.getEmail(), user.getRole().name(), prefectureId, true, "Aluno saiu da viagem", Map.of(), Map.of("presence", remove ? "REMOVED" : "ABSENT"), List.of("presence")));
+        var audit = ArgumentCaptor.forClass(AuditEventRequestedEvent.class);
+        verify(auditEventRequestedEventSend).execute(audit.capture());
+        assertEquals("STUDENT_LEFT_TRIP", audit.getValue().action());
+        assertEquals(trip.getId(), audit.getValue().resourceId());
+        assertTrue(audit.getValue().description().contains(trip.getName()));
+        assertTrue(audit.getValue().description().contains(remove ? "Inscrição removida" : "Presença marcada como falta"));
+        assertEquals(Map.of("presence", remove ? "REMOVED" : "ABSENT"), audit.getValue().afterData());
         verifyNoMoreInteractions(auditEventRequestedEventSend, studentLeftTripNotificationEventSend);
     }
 

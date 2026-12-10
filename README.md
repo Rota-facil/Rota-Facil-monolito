@@ -572,6 +572,16 @@ O módulo `places` define dois contratos síncronos independentes em `domain/int
 
 O módulo `journey` implementa esses contratos com `ValidateInstitutionDeactivationAdapter` e `ValidateBoardPointDeactivationAdapter`, em `domain/intermodule/adapters`. Os adapters consultam as viagens em andamento e lançam, respectivamente, `InstitutionInActiveTripException` ou `BoardPointInActiveTripException` quando a desativação não é permitida. A operação é interrompida antes da alteração e da publicação da auditoria.
 
+### Descrições de auditoria
+
+Os casos de uso publicam descrições com o nome do responsável e do recurso, por exemplo: `Ana criou a instituição "Escola Central"` ou `João iniciou a ida da viagem "Centro — Manhã"`. Desativações são descritas como desativações, preservando a semântica da exclusão lógica.
+
+Nas atualizações, os campos auditáveis são capturados antes da alteração e comparados com os valores efetivamente persistidos: `Ana atualizou a instituição "Escola A": nome de "Escola A" para "Escola B"`. `beforeData`, `afterData` e `changedFields` acompanham a descrição; apenas campos alterados entram no texto. Atualizações sem mudanças são identificadas explicitamente. Rotas incluem horários, dias da semana, instituições, pontos de embarque e veículos. Senhas e tokens não entram nesses snapshots.
+
+`messaging/audit/AuditDetails` padroniza o texto e cria snapshots imutáveis de campos selecionados, sem serializar entidades completas. O transporte e o contrato dos eventos RabbitMQ permanecem iguais; nomes e valores são capturados na operação, sem depender de consultas posteriores no consumidor. Na desativação de prefeitura, o controller projeta a identidade autenticada em `AuditActor`, sem dependência circular entre `prefectures` e `users`.
+
+A migration `V1.3.17__expand_audit_description.sql` amplia `audit_events.description` para `TEXT`, permitindo detalhes maiores que 500 caracteres. Os registros históricos existentes são preservados; as novas descrições valem para operações realizadas após esta mudança.
+
 ### Eventos internos
 
 Os 20 contratos de evento usam RabbitMQ, com infraestrutura e classes de envio em `messaging`. Os 23 consumidores continuam nos módulos responsáveis pelas ações de negócio e usam `@RabbitListener`. A desativação de prefeitura possui quatro filas independentes, para `users`, `places`, `vehicles` e `journey`; criação de administrador e envio do e-mail são etapas separadas.

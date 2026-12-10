@@ -1,5 +1,7 @@
 package com.rota.facil.security.business.useCases.auth;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.audit.business.useCases.RecordAuditEventUseCase;
 import com.rota.facil.audit.domain.AuditAction;
@@ -40,7 +42,7 @@ public class DeactivateUserUseCase {
                 currentUser.getRole().name(),
                 prefectureId,
                 true,
-                "Conta do usuário desativada",
+                AuditDetails.action(currentUser.getName(), "desativou a própria conta", currentUser.getName(), currentUser.getId()),
                 java.util.Map.of("active", activeBefore),
                 java.util.Map.of("active", false),
                 java.util.List.of("active")

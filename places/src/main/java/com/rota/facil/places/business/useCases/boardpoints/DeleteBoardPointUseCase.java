@@ -1,5 +1,7 @@
 package com.rota.facil.places.business.useCases.boardpoints;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.places.business.helpers.boardpoints.FindBoardPointByIdHelper;
 import com.rota.facil.places.persistence.entitites.BoardPointEntity;
@@ -30,12 +32,13 @@ public class DeleteBoardPointUseCase {
 
         validateBoardPointDeactivationPort.execute(boardPointId);
 
+        boolean activeBefore = boardPoint.getActive();
         boardPoint.deactivate();
         boardPointRepository.save(boardPoint);
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "DELETE", "BOARD_POINT", boardPoint.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Ponto de embarque desativado", java.util.Map.of("active", true),
+                AuditDetails.action(currentUser.getName(), "desativou o ponto de embarque", boardPoint.getName(), boardPoint.getId()), java.util.Map.of("active", activeBefore),
                 java.util.Map.of("active", false), java.util.List.of("active")
         ));
     }

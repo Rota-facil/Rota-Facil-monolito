@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
@@ -29,12 +31,13 @@ public class DeactivateTripUseCase {
             throw new DeactivateTripExceptions("Só é possível desativar uma viagem que ainda não começou ou foi cancelada");
         }
 
+        boolean activeBefore = tripFound.isActive();
         tripFound.deactivate();
         this.tripRepository.save(tripFound);
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "DELETE", "TRIP", tripFound.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Viagem desativada", java.util.Map.of("active", true),
+                AuditDetails.action(currentUser.getName(), "desativou a viagem", tripFound.getName(), tripFound.getId()), java.util.Map.of("active", activeBefore),
                 java.util.Map.of("active", false), java.util.List.of("active")
         ));
     }

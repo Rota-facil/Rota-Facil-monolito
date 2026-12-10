@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.routes;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
@@ -29,6 +31,7 @@ public class DeactivateRouteUseCase {
 
         this.validateUpdateRouteHelper.execute(routeId);
 
+        boolean activeBefore = routeFound.getActive();
         routeFound.deactivate();
 
         this.routeRecurringRepository.deleteAllByRouteId(routeId);
@@ -37,7 +40,7 @@ public class DeactivateRouteUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "DELETE", "ROUTE", routeFound.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Rota desativada", java.util.Map.of("active", true),
+                AuditDetails.action(currentUser.getName(), "desativou a rota", routeFound.getName(), routeFound.getId()), java.util.Map.of("active", activeBefore),
                 java.util.Map.of("active", false), java.util.List.of("active")
         ));
     }

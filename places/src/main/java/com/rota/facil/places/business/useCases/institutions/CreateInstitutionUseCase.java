@@ -1,5 +1,7 @@
 package com.rota.facil.places.business.useCases.institutions;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.places.http.dto.request.institutions.CreateInstitutionRequest;
 import com.rota.facil.places.http.dto.response.institutions.CreateInstitutionResponse;
@@ -34,8 +36,8 @@ public class CreateInstitutionUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "CREATE", "INSTITUTION", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Instituição criada", java.util.Map.of(), java.util.Map.of("active", saved.getActive()),
-                java.util.List.of("active")
+                AuditDetails.action(currentUser.getName(), "criou a instituição", saved.getName(), saved.getId()), java.util.Map.of(), AuditDetails.snapshot("name", saved.getName(), "active", saved.getActive()),
+                java.util.List.of("name", "active")
         ));
         return this.institutionMapper.map(saved);
     }

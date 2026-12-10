@@ -65,7 +65,7 @@ public class AuditEventEntity {
     @Column(nullable = false)
     private boolean successful;
 
-    @Column(nullable = false, length = 500)
+    @Column(nullable = false, columnDefinition = "text")
     private String description;
 
     @JdbcTypeCode(SqlTypes.JSON)

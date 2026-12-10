@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.messaging.send.StudentJoinedTripNotificationEventSend;
 import com.rota.facil.journey.domain.Progress;
@@ -87,7 +89,7 @@ public class JoinInTripUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "STUDENT_JOINED_TRIP", "TRIP", tripFound.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Aluno entrou na viagem", java.util.Map.of(),
+                AuditDetails.action(currentUser.getName(), "entrou na viagem", tripFound.getName(), tripFound.getId()), java.util.Map.of(),
                 java.util.Map.of("going", request.going(), "return", request.return_()),
                 java.util.List.of("going", "return")
         ));

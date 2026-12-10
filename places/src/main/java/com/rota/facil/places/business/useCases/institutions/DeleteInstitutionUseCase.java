@@ -1,5 +1,7 @@
 package com.rota.facil.places.business.useCases.institutions;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.places.business.helpers.institutions.FindInstitutionByIdHelper;
 import com.rota.facil.places.persistence.entitites.InstitutionEntity;
@@ -30,12 +32,13 @@ public class DeleteInstitutionUseCase {
 
         validateInstitutionDeactivationPort.execute(institutionId);
 
+        boolean activeBefore = institution.getActive();
         institution.deactivate();
         institutionRepository.save(institution);
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "DELETE", "INSTITUTION", institution.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Instituição desativada", java.util.Map.of("active", true),
+                AuditDetails.action(currentUser.getName(), "desativou a instituição", institution.getName(), institution.getId()), java.util.Map.of("active", activeBefore),
                 java.util.Map.of("active", false), java.util.List.of("active")
         ));
     }

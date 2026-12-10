@@ -1,5 +1,7 @@
 package com.rota.facil.vehicles.business.useCases.vehicles;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.vehicles.business.helpers.FindDriverForVehicleUpdateHelper;
@@ -31,14 +33,26 @@ public class UpdateVehicleUseCase {
         UserEntity driver = findDriverForVehicleUpdateHelper.execute(request.driverId(), currentUser.getPrefecture().getId(), vehicle);
 
         UpdateVehicleData updateData = vehicleMapper.map(request, driver);
+        var before = auditData(vehicle);
+        String actorName = currentUser.getName();
+
         vehicle.update(updateData);
 
         VehicleEntity saved = vehicleRepository.save(vehicle);
+        var after = auditData(saved);
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "VEHICLE", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Veículo atualizado", java.util.Map.of(), java.util.Map.of(), java.util.List.of()
+                AuditDetails.updated(actorName, "o veículo de placa", (String) before.get("plate"), saved.getId(), before, after),
+                before, after, AuditDetails.changedFields(before, after)
         ));
         return vehicleMapper.mapToUpdateResponse(saved);
+    }
+
+    private static java.util.Map<String, Object> auditData(VehicleEntity entity) {
+        return AuditDetails.snapshot("plate", entity.getPlate(),
+                "capacity", entity.getCapacity(),
+                "status", entity.getStatus(),
+                "driver", entity.getDriver() == null ? null : AuditDetails.snapshot("id", entity.getDriver().getId(), "name", entity.getDriver().getName()));
     }
 }

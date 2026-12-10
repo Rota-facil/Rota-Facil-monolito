@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 @ExtendWith(MockitoExtension.class)
 class PrefectureControllerTest {
+ private final com.rota.facil.messaging.audit.AuditActor actor = new com.rota.facil.messaging.audit.AuditActor(UUID.randomUUID(), "Gestor teste", "gestor@example.test", "SUPERUSER");
  @InjectMocks PrefectureController controller;
  @Mock CreatePrefectureUseCase createPrefectureUseCase;
  @Test void createSuccess() {
@@ -88,13 +89,13 @@ class PrefectureControllerTest {
  @Mock DeletePrefectureUseCase deletePrefectureUseCase;
  @Test void deleteSuccess() {
  var e=PrefectureFixture.prefecture(); var id=e.getId(); 
- var result=controller.deletePrefecture(id);
+ var result=controller.deletePrefecture(id,actor);
  assertEquals(HttpStatus.OK,result.getStatusCode()); assertNull(result.getBody());
- verify(deletePrefectureUseCase).execute(id);
+ verify(deletePrefectureUseCase).execute(id,actor);
  }
  @Test void deleteFailure() {
  var e=PrefectureFixture.prefecture(); var id=e.getId(); 
- doThrow(new IllegalStateException("failure")).when(deletePrefectureUseCase).execute(id);
- assertThrows(IllegalStateException.class,()->controller.deletePrefecture(id)); verify(deletePrefectureUseCase).execute(id);
+ doThrow(new IllegalStateException("failure")).when(deletePrefectureUseCase).execute(id,actor);
+ assertThrows(IllegalStateException.class,()->controller.deletePrefecture(id,actor)); verify(deletePrefectureUseCase).execute(id,actor);
  }
 }

@@ -1,5 +1,7 @@
 package com.rota.facil.users.business.useCases.admin;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.users.business.helpers.users.FindDriverByIdHelper;
@@ -46,13 +48,24 @@ public class UpdateDriverUseCase {
             validateCpfHelper.execute(data.cpf());
         }
 
+        var before = auditData(driver);
+        String actorName = currentUser.getName();
+
         driver.update(data);
         UserEntity saved = userRepository.save(driver);
+        var after = auditData(saved);
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "USER", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Motorista atualizado", java.util.Map.of(), java.util.Map.of(), java.util.List.of()
+                AuditDetails.updated(actorName, "o motorista", (String) before.get("name"), saved.getId(), before, after),
+                before, after, AuditDetails.changedFields(before, after)
         ));
         return userMapper.map(saved);
+    }
+
+    private static java.util.Map<String, Object> auditData(UserEntity entity) {
+        return AuditDetails.snapshot("name", entity.getName(),
+                "email", entity.getEmail(),
+                "cpf", entity.getCpf());
     }
 }

@@ -1,5 +1,7 @@
 package com.rota.facil.vehicles.business.useCases.vehicles;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.users.http.exceptions.UserNotFoundExceptions;
 import com.rota.facil.users.persistence.entities.UserEntity;
@@ -39,8 +41,8 @@ public class CreateVehicleUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "CREATE", "VEHICLE", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Veículo criado", java.util.Map.of(), java.util.Map.of("active", saved.isActive()),
-                java.util.List.of("active")
+                AuditDetails.action(currentUser.getName(), "criou o veículo de placa", saved.getPlate(), saved.getId()), java.util.Map.of(), AuditDetails.snapshot("plate", saved.getPlate(), "active", saved.isActive()),
+                java.util.List.of("plate", "active")
         ));
         return this.vehicleMapper.map(saved);
     }

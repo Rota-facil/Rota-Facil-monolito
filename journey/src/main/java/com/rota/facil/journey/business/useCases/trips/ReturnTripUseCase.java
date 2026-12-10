@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.journey.business.helpers.trips.*;
 import com.rota.facil.journey.domain.Delay;
@@ -54,7 +56,7 @@ public class ReturnTripUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "TRIP_RETURN_STARTED", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Motorista iniciou a volta da viagem", java.util.Map.of("status", "RETURN_FINISHED"),
+                AuditDetails.action(currentUser.getName(), "iniciou a volta da viagem", savedTrip.getName(), savedTrip.getId()), java.util.Map.of("status", "RETURN_FINISHED"),
                 java.util.Map.of("status", "RETURN_STARTED"), java.util.List.of("status")
         ));
         return this.tripMapper.map(savedTrip);

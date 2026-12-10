@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.messaging.send.StudentLeftTripNotificationEventSend;
 import com.rota.facil.annotations.UseCase;
@@ -36,6 +38,7 @@ public class LeaveTripUseCase {
         TripUserEntity tripUser = tripUserRepository.findByTripIdAndUserId(tripId, currentUser.getId())
                 .orElseThrow(TripUserNotFoundExeption::new);
 
+        var before = AuditDetails.snapshot("presence", tripUser.getPresence());
         if (Progress.NOT_STARTED.equals(trip.getActualStatus())) {
             tripUserRepository.delete(tripUser);
             trip.decreaseStudents();
@@ -50,7 +53,8 @@ public class LeaveTripUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "STUDENT_LEFT_TRIP", "TRIP", trip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Aluno saiu da viagem", java.util.Map.of(),
+                AuditDetails.action(currentUser.getName(), "saiu da viagem", trip.getName(), trip.getId())
+                        + (Progress.NOT_STARTED.equals(trip.getActualStatus()) ? " Inscrição removida antes do início." : " Presença marcada como falta."), before,
                 java.util.Map.of("presence", Progress.NOT_STARTED.equals(trip.getActualStatus()) ? "REMOVED" : "ABSENT"),
                 java.util.List.of("presence")
         ));

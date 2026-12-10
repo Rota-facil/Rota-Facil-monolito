@@ -62,6 +62,10 @@ Investigue `x-death` e os logs, corrija a causa e reenvie a mensagem original à
 
 Republicar na exchange entrega novamente a todas as filas associadas; os recibos evitam reaplicar os consumidores já concluídos. Remova a mensagem da DLQ somente após confirmação da republicação. Se a falha ocorreu numa publicação após commit e o recibo já existe, repetir a entrada não executa a etapa seguinte; reconcilie o evento faltante separadamente.
 
+## Detalhes dos eventos de auditoria
+
+`AuditEventRequestedEvent` e `UserAccountStatusChangedEvent` mantêm suas routing keys e os campos existentes. Os produtores preenchem descrições com nomes dos responsáveis e dos recursos; atualizações carregam snapshots explícitos em `beforeData` e `afterData` e a lista real de `changedFields`. A geração compartilhada fica em `messaging/audit/AuditDetails`. O consumidor persiste esses dados sem buscar o estado atual do recurso, preservando nomes e valores no momento da ação. Senhas e tokens não são selecionados para os snapshots.
+
 ## Contratos e filas
 
 | Evento | Routing key | Filas consumidoras |

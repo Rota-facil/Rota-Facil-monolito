@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.routes;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.journey.business.helpers.routes.CreateRouteRecurringHelper;
 import com.rota.facil.journey.business.helpers.trips.GeneratePathTripNearestNeighborHelper;
@@ -62,8 +64,8 @@ public class CreateRouteUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "CREATE", "ROUTE", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Rota criada", java.util.Map.of(), java.util.Map.of("active", saved.getActive()),
-                java.util.List.of("active")
+                AuditDetails.action(currentUser.getName(), "criou a rota", saved.getName(), saved.getId()), java.util.Map.of(), AuditDetails.snapshot("name", saved.getName(), "active", saved.getActive()),
+                java.util.List.of("name", "active")
         ));
 
         return this.routeMapper.map(saved);

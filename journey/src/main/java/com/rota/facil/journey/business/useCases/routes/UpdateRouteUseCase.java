@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.routes;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.journey.business.helpers.routes.CreateRouteRecurringHelper;
@@ -47,6 +49,8 @@ public class UpdateRouteUseCase {
 
         RouteEntity routeFound = this.findRouteByIdAndPrefectureIdHelper.execute(routeId, currentUser.getPrefecture().getId());
         this.validateUpdateRouteHelper.execute(routeId);
+        List<VehicleEntity> allVehiclesOfRoute = this.routeRecurringRepository.findAllVehiclesByRouteId(routeId);
+        var before = auditData(routeFound, allVehiclesOfRoute);
 
         List<UpdateRouteBoardPointRequest> boardPointsRequest = request.boardPoints() != null
         ? request.boardPoints()
@@ -69,7 +73,7 @@ public class UpdateRouteUseCase {
         this.updateExistingInstitutions(routeFound, institutionsRequest);
 
 
-        List<VehicleEntity> allVehiclesOfRoute = this.routeRecurringRepository.findAllVehiclesByRouteId(routeId);
+
 
         List<UUID> allIdVehiclesOfRoute = allVehiclesOfRoute
                 .stream()
@@ -92,10 +96,12 @@ public class UpdateRouteUseCase {
         routeFound.setDaysOfWeek(new HashSet<>(request.daysOfWeek()));
 
         RouteEntity routeSaved = this.routeRepository.save(routeFound);
+        var after = auditData(routeSaved, routeRecurringRepository.findAllVehiclesByRouteId(routeId));
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "ROUTE", routeSaved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Rota atualizada", java.util.Map.of(), java.util.Map.of(), java.util.List.of()
+                AuditDetails.updated(currentUser.getName(), "a rota", (String) before.get("name"), routeSaved.getId(), before, after),
+                before, after, AuditDetails.changedFields(before, after)
         ));
         return this.routeMapper.map(routeSaved);
     }
@@ -354,5 +360,21 @@ public class UpdateRouteUseCase {
                             }
                         }
                 );
+    }
+
+    private static Map<String, Object> auditData(RouteEntity route, List<VehicleEntity> vehicles) {
+        var institutions = route.getInstitutions() == null ? List.of() : route.getInstitutions().stream()
+                .map(item -> AuditDetails.snapshot("id", item.getInstitution().getId(), "name", item.getInstitution().getName(),
+                        "institutionTimeGoing", item.getInstitutionTimeGoing(), "institutionTimeFinish", item.getInstitutionTimeFinish()))
+                .sorted(Comparator.comparing(Object::toString)).toList();
+        var boardPoints = route.getBoardPoints() == null ? List.of() : route.getBoardPoints().stream()
+                .map(item -> AuditDetails.snapshot("id", item.getBoardPoint().getId(), "name", item.getBoardPoint().getName(),
+                        "boardTimeGoing", item.getBoardTimeGoing(), "boardTimeFinish", item.getBoardTimeFinish()))
+                .sorted(Comparator.comparing(Object::toString)).toList();
+        var vehicleData = vehicles.stream().map(vehicle -> AuditDetails.snapshot("id", vehicle.getId(), "plate", vehicle.getPlate()))
+                .sorted(Comparator.comparing(Object::toString)).toList();
+        return AuditDetails.snapshot("name", route.getName(), "shift", route.getShift(), "going", route.getGoing(),
+                "goingFinish", route.getGoingFinish(), "return", route.getReturn_(), "returnFinish", route.getReturnFinish(),
+                "daysOfWeek", route.getDaysOfWeek(), "institutions", institutions, "boardPoints", boardPoints, "vehicles", vehicleData);
     }
 }

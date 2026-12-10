@@ -1,6 +1,9 @@
 package com.rota.facil.prefectures.business.useCases.prefectures;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.audit.AuditActor;
 import com.rota.facil.messaging.send.PrefectureDeactivatedEventSend;
 import com.rota.facil.prefectures.business.helpers.FetchPrefectureByIdHelper;
 import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
@@ -22,15 +25,16 @@ public class DeletePrefectureUseCase {
     private final PrefectureDeactivatedEventSend prefectureDeactivatedEventSend;
 
     @Transactional
-    public void execute(UUID prefectureId) {
+    public void execute(UUID prefectureId, AuditActor actor) {
         PrefectureEntity prefecture = fetchPrefectureByIdHelper.execute(prefectureId);
 
+        boolean activeBefore = prefecture.getActive();
         prefecture.deactivate();
         prefectureRepository.save(prefecture);
         prefectureDeactivatedEventSend.execute(new PrefectureDeactivatedEvent(prefectureId));
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
-                "DELETE", "PREFECTURE", prefecture.getId(), null, null, null, "SUPERUSER", null, true,
-                "Prefeitura desativada", java.util.Map.of("active", true),
+                "DELETE", "PREFECTURE", prefecture.getId(), actor.id(), actor.name(), actor.email(), actor.role(), prefectureId, true,
+                AuditDetails.action(actor.name(), "desativou a prefeitura", prefecture.getName(), prefecture.getId()), java.util.Map.of("active", activeBefore),
                 java.util.Map.of("active", false), java.util.List.of("active")
         ));
     }

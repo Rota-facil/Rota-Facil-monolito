@@ -51,7 +51,7 @@ class RabbitMessagingTestcontainersIT extends InfrastructureIntegrationSupport {
         var resources = resources(tenant);
         var route = postJson("/routes", tenant.admin().token(), routeRequest(resources, "Rota Rabbit", List.of()));
         stopConsumers();
-        deactivate.execute(tenant.id());
+        deactivate.execute(tenant.id(), new com.rota.facil.messaging.audit.AuditActor(tenant.admin().id(), "Conta ADMIN", tenant.admin().email(), "ADMIN"));
         assertTrue(jdbc.queryForObject("SELECT active FROM users_tb WHERE user_id = ?", Boolean.class, tenant.admin().id()));
         mvc.perform(get("/users/me").header("Authorization", "Bearer " + tenant.admin().token()))
                 .andExpect(status().isUnauthorized());

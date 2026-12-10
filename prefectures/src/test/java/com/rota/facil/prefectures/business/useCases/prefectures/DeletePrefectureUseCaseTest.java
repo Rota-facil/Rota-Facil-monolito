@@ -29,12 +29,13 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class DeletePrefectureUseCaseTest {
+ private final com.rota.facil.messaging.audit.AuditActor actor = new com.rota.facil.messaging.audit.AuditActor(UUID.randomUUID(), "Gestor teste", "gestor@example.test", "SUPERUSER");
  @Mock PrefectureRepository repository;
  @Mock FetchPrefectureByIdHelper helper;
  @Mock private AuditEventRequestedEventSend auditEventRequestedEventSend;
 @Mock private PrefectureDeactivatedEventSend prefectureDeactivatedEventSend;
  @InjectMocks DeletePrefectureUseCase useCase;
- @Test void deactivatesAndPublishesEvents(){var e=PrefectureFixture.prefecture();when(helper.execute(e.getId())).thenReturn(e);useCase.execute(e.getId());assertFalse(e.getActive());var audit=ArgumentCaptor.forClass(AuditEventRequestedEvent.class);var order=inOrder(repository,auditEventRequestedEventSend, prefectureDeactivatedEventSend);order.verify(repository).save(e);order.verify(prefectureDeactivatedEventSend).execute(new PrefectureDeactivatedEvent(e.getId()));order.verify(auditEventRequestedEventSend).execute(audit.capture());assertEquals("DELETE",audit.getValue().action());assertEquals(e.getId(),audit.getValue().resourceId());assertEquals(false,audit.getValue().afterData().get("active"));assertEquals(true,audit.getValue().beforeData().get("active"));}
- @Test void doesNotSaveOrPublishWhenLookupFails(){var id=UUID.randomUUID();when(helper.execute(id)).thenThrow(new IllegalStateException("lookup"));assertThrows(IllegalStateException.class,()->useCase.execute(id));verify(helper).execute(id);verifyNoInteractions(repository,auditEventRequestedEventSend, prefectureDeactivatedEventSend);}
+ @Test void deactivatesAndPublishesEvents(){var e=PrefectureFixture.prefecture();when(helper.execute(e.getId())).thenReturn(e);useCase.execute(e.getId(),actor);assertFalse(e.getActive());var audit=ArgumentCaptor.forClass(AuditEventRequestedEvent.class);var order=inOrder(repository,auditEventRequestedEventSend, prefectureDeactivatedEventSend);order.verify(repository).save(e);order.verify(prefectureDeactivatedEventSend).execute(new PrefectureDeactivatedEvent(e.getId()));order.verify(auditEventRequestedEventSend).execute(audit.capture());assertEquals("DELETE",audit.getValue().action());assertEquals(actor.id(),audit.getValue().actorId());assertEquals(actor.name(),audit.getValue().actorName());assertEquals(e.getId(),audit.getValue().prefectureId());assertTrue(audit.getValue().description().contains(e.getName()));assertTrue(audit.getValue().description().contains(actor.name()));assertEquals(e.getId(),audit.getValue().resourceId());assertEquals(false,audit.getValue().afterData().get("active"));assertEquals(true,audit.getValue().beforeData().get("active"));}
+ @Test void doesNotSaveOrPublishWhenLookupFails(){var id=UUID.randomUUID();when(helper.execute(id)).thenThrow(new IllegalStateException("lookup"));assertThrows(IllegalStateException.class,()->useCase.execute(id,actor));verify(helper).execute(id);verifyNoInteractions(repository,auditEventRequestedEventSend, prefectureDeactivatedEventSend);}
 
 }

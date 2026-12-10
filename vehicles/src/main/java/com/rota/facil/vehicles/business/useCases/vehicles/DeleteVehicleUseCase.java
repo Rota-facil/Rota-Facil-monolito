@@ -1,5 +1,7 @@
 package com.rota.facil.vehicles.business.useCases.vehicles;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.messaging.send.VehicleDeletedEventSend;
 import com.rota.facil.users.persistence.entities.UserEntity;
@@ -26,13 +28,14 @@ public class DeleteVehicleUseCase {
     public void execute(UUID vehicleId, UserEntity currentUser) {
         VehicleEntity vehicle = findAnyVehicleByIdHelper.execute(vehicleId, currentUser.getPrefecture().getId());
 
+        boolean activeBefore = vehicle.isActive();
         vehicle.deactivate();
         vehicleRepository.save(vehicle);
         vehicleDeletedEventSend.execute(new VehicleDeletedEvent(vehicle.getId()));
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "DELETE", "VEHICLE", vehicle.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Veículo desativado", java.util.Map.of("active", true),
+                AuditDetails.action(currentUser.getName(), "desativou o veículo de placa", vehicle.getPlate(), vehicle.getId()), java.util.Map.of("active", activeBefore),
                 java.util.Map.of("active", false), java.util.List.of("active")
         ));
     }

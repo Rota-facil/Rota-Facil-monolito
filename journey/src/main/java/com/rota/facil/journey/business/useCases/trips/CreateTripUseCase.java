@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.audit.AuditDetails;
+
 import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.journey.business.helpers.routes.FindRouteByIdHelper;
 import com.rota.facil.journey.http.exceptions.CreateTripException;
@@ -46,8 +48,8 @@ public class CreateTripUseCase {
         auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "CREATE", "TRIP", newTripAdded.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
-                "Viagem criada", java.util.Map.of(), java.util.Map.of("active", newTripAdded.isActive()),
-                java.util.List.of("active")
+                AuditDetails.action(currentUser.getName(), "criou a viagem", newTripAdded.getName(), newTripAdded.getId()), java.util.Map.of(), AuditDetails.snapshot("name", newTripAdded.getName(), "active", newTripAdded.isActive()),
+                java.util.List.of("name", "active")
         ));
         return tripMapper.map(newTripAdded);
     }
