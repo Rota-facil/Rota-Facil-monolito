@@ -1,5 +1,8 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.TripStartedEventSend;
+import com.rota.facil.messaging.send.TripStartedNotificationEventSend;
 import com.rota.facil.journey.business.helpers.trips.*;
 import com.rota.facil.journey.domain.Delay;
 import com.rota.facil.journey.domain.Progress;
@@ -20,7 +23,6 @@ import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
@@ -42,7 +44,9 @@ public class InitTripUseCase {
     private final VehicleRepository vehicleRepository;
     private final TripMapper tripMapper;
     private final TripNotificationEventFactory tripNotificationEventFactory;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
+    private final TripStartedEventSend tripStartedEventSend;
+    private final TripStartedNotificationEventSend tripStartedNotificationEventSend;
 
     @Transactional
     public TripResponse execute(UserEntity currentUser, UUID tripId, VehicleCoordinateRequest request) {
@@ -64,9 +68,9 @@ public class InitTripUseCase {
         this.vehicleRepository.save(trip.getVehicle());
         this.userRepository.save(currentUser);
         TripEntity savedTrip = tripRepository.save(trip);
-        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.started(savedTrip));
-        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.startedNotification(savedTrip));
-        this.eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        tripStartedEventSend.execute(this.tripNotificationEventFactory.started(savedTrip));
+        tripStartedNotificationEventSend.execute(this.tripNotificationEventFactory.startedNotification(savedTrip));
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "TRIP_STARTED", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Motorista iniciou a ida da viagem", java.util.Map.of("status", "NOT_STARTED"),

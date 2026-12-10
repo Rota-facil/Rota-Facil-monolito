@@ -41,9 +41,9 @@ class EmailSenderTest {
         assertEquals("sender@example.com", message.getFrom()[0].toString());
         assertTrue(variables.get("logoDataUri").toString().startsWith("data:image/jpeg;base64,"));
     }
-    @Test void shouldHandleTemplateFailureWithoutSending() {
+    @Test void shouldPropagateTemplateFailureForRabbitRetry() {
         when(templateEngine.process(eq("email/template"), any(IContext.class))).thenThrow(new IllegalStateException("template failure"));
-        assertDoesNotThrow(() -> sender.execute("ana@example.com", "Subject", "template", new HashMap<>()));
+        assertThrows(IllegalStateException.class, () -> sender.execute("ana@example.com", "Subject", "template", new HashMap<>()));
         verifyNoInteractions(mailSender);
     }
 }

@@ -1,5 +1,6 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import com.rota.facil.journey.domain.Progress;
@@ -9,7 +10,6 @@ import com.rota.facil.journey.persistence.entities.TripEntity;
 import com.rota.facil.journey.persistence.repositories.TripRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -18,7 +18,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class DeactivateTripUseCase {
     private final TripRepository tripRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     @Transactional
     public void execute(UUID tripId, UserEntity currentUser) {
@@ -31,7 +31,7 @@ public class DeactivateTripUseCase {
 
         tripFound.deactivate();
         this.tripRepository.save(tripFound);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "DELETE", "TRIP", tripFound.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Viagem desativada", java.util.Map.of("active", true),

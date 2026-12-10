@@ -1,5 +1,9 @@
 package com.rota.facil.journey.business.helpers.trips;
 
+import com.rota.facil.messaging.send.BoardPointArrivalNotificationEventSend;
+import com.rota.facil.messaging.send.TripFinishedEventSend;
+import com.rota.facil.messaging.send.TripFinishedNotificationEventSend;
+
 import com.rota.facil.journey.domain.*;
 import com.rota.facil.journey.persistence.entities.*;
 import com.rota.facil.journey.persistence.repositories.*;
@@ -11,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import java.time.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -29,7 +32,9 @@ class ProcessBoardPointArrivalHelperTest {
     @Mock IsTimeInIntervalHelper isTimeInIntervalHelper;
     @Mock CalculateDelayHelper calculateDelayHelper;
     @Mock TripNotificationEventFactory tripNotificationEventFactory;
-    @Mock ApplicationEventPublisher eventPublisher;
+    @Mock private BoardPointArrivalNotificationEventSend boardPointArrivalNotificationEventSend;
+@Mock private TripFinishedEventSend tripFinishedEventSend;
+@Mock private TripFinishedNotificationEventSend tripFinishedNotificationEventSend;
     @InjectMocks ProcessBoardPointArrivalHelper helper;
 
     private static final LocalDateTime ARRIVAL = LocalDateTime.of(2026, 12, 7, 8, 0);
@@ -68,7 +73,7 @@ class ProcessBoardPointArrivalHelperTest {
         assertEquals(Delay.PUNCTUAL, trip.getTripStatus().getFirst().getDelay());
         verify(boardPointVisitedRepository).save(visited);
         verify(tripRepository).save(trip);
-        verify(eventPublisher).publishEvent(event);
+        verify(boardPointArrivalNotificationEventSend).execute(event);
     }
 
     @Test
@@ -77,7 +82,7 @@ class ProcessBoardPointArrivalHelperTest {
         var trip = trip(place);
         helper.execute(trip, place, ARRIVAL);
         assertNull(trip.getTripStatus());
-        verifyNoInteractions(boardPointVisitedRepository, tripRepository, eventPublisher, tripNotificationEventFactory);
+        verifyNoInteractions(boardPointVisitedRepository, tripRepository, boardPointArrivalNotificationEventSend, tripFinishedEventSend, tripFinishedNotificationEventSend, tripNotificationEventFactory);
     }
 
     @Test
@@ -91,6 +96,6 @@ class ProcessBoardPointArrivalHelperTest {
         assertTrue(visited.isGoing());
         assertNull(trip.getTripStatus());
         verify(boardPointVisitedRepository, never()).save(any());
-        verifyNoInteractions(tripRepository, eventPublisher, tripNotificationEventFactory, calculateDelayHelper);
+        verifyNoInteractions(tripRepository, boardPointArrivalNotificationEventSend, tripFinishedEventSend, tripFinishedNotificationEventSend, tripNotificationEventFactory, calculateDelayHelper);
     }
 }

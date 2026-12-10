@@ -1,5 +1,7 @@
 package com.rota.facil.vehicles.business.useCases.vehicles;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.VehicleDeletedEventSend;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.vehicles.business.helpers.FindAnyVehicleByIdHelper;
 import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
@@ -7,7 +9,6 @@ import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
 import com.rota.facil.messaging.events.internal.VehicleDeletedEvent;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import com.rota.facil.annotations.UseCase;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,7 +19,8 @@ import java.util.UUID;
 public class DeleteVehicleUseCase {
     private final FindAnyVehicleByIdHelper findAnyVehicleByIdHelper;
     private final VehicleRepository vehicleRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
+    private final VehicleDeletedEventSend vehicleDeletedEventSend;
 
     @Transactional
     public void execute(UUID vehicleId, UserEntity currentUser) {
@@ -26,8 +28,8 @@ public class DeleteVehicleUseCase {
 
         vehicle.deactivate();
         vehicleRepository.save(vehicle);
-        eventPublisher.publishEvent(new VehicleDeletedEvent(vehicle.getId()));
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        vehicleDeletedEventSend.execute(new VehicleDeletedEvent(vehicle.getId()));
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "DELETE", "VEHICLE", vehicle.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Veículo desativado", java.util.Map.of("active", true),

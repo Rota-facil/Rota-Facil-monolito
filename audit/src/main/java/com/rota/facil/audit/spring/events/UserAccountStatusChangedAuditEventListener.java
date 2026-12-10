@@ -1,12 +1,13 @@
 package com.rota.facil.audit.spring.events;
 
+import com.rota.facil.messaging.config.RabbitQueues;
+import org.springframework.amqp.rabbit.annotation.RabbitListener;
 import com.rota.facil.audit.business.useCases.RecordAuditEventUseCase;
 import com.rota.facil.audit.domain.AuditAction;
 import com.rota.facil.audit.domain.AuditResourceType;
 import com.rota.facil.audit.domain.RegisterAuditEventData;
 import com.rota.facil.messaging.events.internal.UserAccountStatusChangedEvent;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -14,7 +15,7 @@ import org.springframework.stereotype.Component;
 public class UserAccountStatusChangedAuditEventListener {
     private final RecordAuditEventUseCase recordAuditEventUseCase;
 
-    @EventListener
+    @RabbitListener(queues = RabbitQueues.AUDIT_USER_ACCOUNT_STATUS_CHANGED)
     public void execute(UserAccountStatusChangedEvent event) {
         recordAuditEventUseCase.execute(new RegisterAuditEventData(
                 AuditAction.USER_ACCOUNT_STATUS_CHANGED,

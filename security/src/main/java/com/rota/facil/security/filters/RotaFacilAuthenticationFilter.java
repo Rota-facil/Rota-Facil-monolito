@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -39,7 +40,13 @@ public class RotaFacilAuthenticationFilter extends OncePerRequestFilter {
         }
 
         if (token != null && email != null  && SecurityContextHolder.getContext().getAuthentication() == null) {
-            AuthenticatedUser authenticatedUser = (AuthenticatedUser) rotaFacilUserDetailsService.loadUserByUsername(email);
+            AuthenticatedUser authenticatedUser;
+            try {
+                authenticatedUser = (AuthenticatedUser) rotaFacilUserDetailsService.loadUserByUsername(email);
+            } catch (UsernameNotFoundException exception) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
+                return;
+            }
 
             if (jwtService.validateToken(token)) {
                 Authentication authentication = this.generateAuthentication(authenticatedUser);

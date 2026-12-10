@@ -18,7 +18,12 @@ import static org.mockito.ArgumentMatchers.*;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.mock.web.MockHttpServletResponse;
+import java.security.KeyPairGenerator;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 @ExtendWith(MockitoExtension.class)
 class LoginWithGoogleSuccessUseCaseTest {
     @Mock private FindUserTokenByUserIdHelper findUserTokenByUserIdHelper;
@@ -64,12 +69,75 @@ class LoginWithGoogleSuccessUseCaseTest {
         user.setCpf("12345678909");
         var authentication = GoogleLoginFixture.authentication(user, "google-student");
         var token = LoginFixture.userToken(user);
+        token.setAccessToken("renewed-token");
         when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
-        when(findUserTokenByUserIdHelper.execute(user.getId())).thenReturn(token);
-        when(jwtService.generateAccessToken(user)).thenReturn("renewed-token");
+        when(jwtService.generateTokenForNewUser(user)).thenReturn(token);
         useCase.onAuthenticationSuccess(request, response, authentication);
-        assertEquals("renewed-token", token.getAccessToken());
-        verify(userTokenRepository).save(token);
+        verify(jwtService).generateTokenForNewUser(user);
+        verifyNoInteractions(findUserTokenByUserIdHelper, userTokenRepository, tokenCompleteGoogleLoginRepository);
         verify(response).sendRedirect("https://app.example.com/oauth2/callback?token=renewed-token");
+    }
+
+    @Test
+    @DisplayName("Deve recriar tokens e redirecionar estudante ao entrar pelo Google após logout")
+    void shouldAllowGoogleLoginAfterLogout() throws Exception {
+        var user = UserFixture.validUser();
+        user.setPrefecture(AccountFixture.prefecture());
+        user.setCpf("12345678909");
+        var originalToken = LoginFixture.userToken(user);
+        originalToken.setId(UUID.randomUUID());
+        var storedToken = new AtomicReference<>(originalToken);
+
+        when(userRepository.findByEmail(user.getEmail())).thenReturn(Optional.of(user));
+        when(userTokenRepository.findByUserId(user.getId()))
+                .thenAnswer(invocation -> Optional.ofNullable(storedToken.get()));
+        when(userTokenRepository.save(any(UserTokenEntity.class))).thenAnswer(invocation -> {
+            UserTokenEntity saved = invocation.getArgument(0);
+            if (saved.getId() == null) saved.setId(UUID.randomUUID());
+            storedToken.set(saved);
+            return saved;
+        });
+        doAnswer(invocation -> {
+            storedToken.set(null);
+            return null;
+        }).when(userTokenRepository).deleteByUserId(user.getId());
+
+        var keyGenerator = KeyPairGenerator.getInstance("RSA");
+        keyGenerator.initialize(2048);
+        var keys = keyGenerator.generateKeyPair();
+        var realJwtService = new JWTService(keys.getPublic(), keys.getPrivate(),
+                userTokenRepository, new FindUserTokenByAccessTokenHelper(userTokenRepository));
+        var handler = new LoginWithGoogleSuccessUseCase(
+                new FindUserTokenByUserIdHelper(userTokenRepository), userRepository,
+                userTokenRepository, tokenCompleteGoogleLoginRepository, realJwtService);
+        ReflectionTestUtils.setField(handler, "APP_BASE_URL", "https://app.example.com");
+        var authentication = GoogleLoginFixture.authentication(user, "google-student");
+
+        var firstResponse = new MockHttpServletResponse();
+        handler.onAuthenticationSuccess(new MockHttpServletRequest(), firstResponse, authentication);
+        assertSame(originalToken, storedToken.get());
+        assertEquals("https://app.example.com/oauth2/callback?token=" + storedToken.get().getAccessToken(),
+                firstResponse.getRedirectedUrl());
+
+        new LogoutUseCase(userTokenRepository).execute(user);
+        assertNull(storedToken.get());
+
+        var secondResponse = new MockHttpServletResponse();
+        handler.onAuthenticationSuccess(new MockHttpServletRequest(), secondResponse, authentication);
+
+        var recreated = storedToken.get();
+        assertNotNull(recreated);
+        assertNotSame(originalToken, recreated);
+        assertSame(user, recreated.getUser());
+        assertNotNull(recreated.getAccessToken());
+        assertNotNull(recreated.getRefreshToken());
+        assertEquals(user.getEmail(), realJwtService.extractEmail(recreated.getAccessToken()));
+        assertEquals(user.getEmail(), realJwtService.extractEmail(recreated.getRefreshToken()));
+        assertEquals("https://app.example.com/oauth2/callback?token=" + recreated.getAccessToken(),
+                secondResponse.getRedirectedUrl());
+        verify(userTokenRepository, times(2)).findByUserId(user.getId());
+        verify(userTokenRepository, times(2)).save(any(UserTokenEntity.class));
+        verify(userTokenRepository).deleteByUserId(user.getId());
+        verifyNoInteractions(tokenCompleteGoogleLoginRepository);
     }
 }

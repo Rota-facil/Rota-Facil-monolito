@@ -76,15 +76,9 @@ public class LoginWithGoogleSuccessUseCase implements AuthenticationSuccessHandl
         response.setContentType("application/json");
 
         if (user.getPrefecture() != null && user.getCpf() != null) {
-            UserTokenEntity userToken = this.findUserTokenByUserIdHelper.execute(user.getId());
+            UserTokenEntity tokenSaved = this.jwtService.generateTokenForNewUser(user);
 
-            String accessToken = jwtService.generateAccessToken(user);
-
-            userToken.setAccessToken(accessToken);
-
-            this.userTokenRepository.save(userToken);
-
-            response.sendRedirect(APP_BASE_URL + "/oauth2/callback?token=" + accessToken);
+            response.sendRedirect(APP_BASE_URL + "/oauth2/callback?token=" + tokenSaved.getAccessToken());
             return;
         }
 

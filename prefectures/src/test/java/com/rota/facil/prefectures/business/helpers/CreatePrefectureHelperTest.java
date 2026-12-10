@@ -1,5 +1,7 @@
 package com.rota.facil.prefectures.business.helpers;
 
+import com.rota.facil.messaging.send.CreateDefaultAdminUserEventSend;
+
 import com.rota.facil.prefectures.business.helpers.*;
 import com.rota.facil.prefectures.domain.*;
 import com.rota.facil.prefectures.domain.enums.*;
@@ -19,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.web.multipart.MultipartFile;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,7 +28,7 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class CreatePrefectureHelperTest {
- @Mock ApplicationEventPublisher publisher;
+ @Mock private CreateDefaultAdminUserEventSend createDefaultAdminUserEventSend;
  @Mock PrefectureMapper mapper;
  @Mock PrefectureUserEventMapper eventMapper;
  @Mock PrefectureRepository repository;
@@ -38,9 +39,9 @@ class CreatePrefectureHelperTest {
  when(mapper.map(r)).thenReturn(e); when(repository.save(e)).thenReturn(e);
  when(eventMapper.map(u,e.getId(),e.getName())).thenReturn(event);
  var result=useCase.execute(r); assertEquals(e.getId(),result.getId()); assertEquals(r.name(),result.getName());
- var order=inOrder(repository,publisher); order.verify(repository).save(e); order.verify(publisher).publishEvent(event);
+ var order=inOrder(repository,createDefaultAdminUserEventSend); order.verify(repository).save(e); order.verify(createDefaultAdminUserEventSend).execute(event);
  verify(mapper).map(r); verify(eventMapper).map(u,e.getId(),e.getName());
  }
- @Test void stopsWhenSaveFails(){var r=PrefectureWriteFixture.create();var e=PrefectureFixture.prefecture();when(mapper.map(r)).thenReturn(e);when(repository.save(e)).thenThrow(new IllegalStateException("save"));assertThrows(IllegalStateException.class,()->useCase.execute(r));verify(repository).save(e);verifyNoInteractions(eventMapper,publisher);}
+ @Test void stopsWhenSaveFails(){var r=PrefectureWriteFixture.create();var e=PrefectureFixture.prefecture();when(mapper.map(r)).thenReturn(e);when(repository.save(e)).thenThrow(new IllegalStateException("save"));assertThrows(IllegalStateException.class,()->useCase.execute(r));verify(repository).save(e);verifyNoInteractions(eventMapper,createDefaultAdminUserEventSend);}
 
 }

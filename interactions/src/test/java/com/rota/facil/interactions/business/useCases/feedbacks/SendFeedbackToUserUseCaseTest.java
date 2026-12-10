@@ -1,5 +1,7 @@
 package com.rota.facil.interactions.business.useCases.feedbacks;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+
 import com.rota.facil.interactions.fixture.FeedbackFixture;
 import com.rota.facil.interactions.persistence.entities.*;
 import com.rota.facil.interactions.persistence.mappers.FeedBackMapper;
@@ -10,7 +12,6 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.users.http.exceptions.UserNotFoundExceptions;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
-import org.springframework.context.ApplicationEventPublisher;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
@@ -24,7 +25,7 @@ class SendFeedbackToUserUseCaseTest {
     @Mock UserRepository userRepository;
     @Mock FeedBackRepository feedBackRepository;
     @Mock FeedBackMapper feedBackMapper;
-    @Mock ApplicationEventPublisher eventPublisher;
+    @Mock private AuditEventRequestedEventSend auditEventRequestedEventSend;
     @InjectMocks SendFeedbackToUserUseCase useCase;
 
     @Test void shouldSendFeedbackAndUpdateScore() {
@@ -54,7 +55,7 @@ class SendFeedbackToUserUseCaseTest {
         verify(feedBackRepository).calculateMediaOfReceiverByUserId(receiver.getId());
         verify(feedBackMapper).map(saved);
         var event = ArgumentCaptor.forClass(AuditEventRequestedEvent.class);
-        verify(eventPublisher).publishEvent(event.capture());
+        verify(auditEventRequestedEventSend).execute(event.capture());
         assertEquals("FEEDBACK_SENT", event.getValue().action());
         assertEquals(saved.getId(), event.getValue().resourceId());
         assertEquals(sender.getId(), event.getValue().actorId());
@@ -63,14 +64,14 @@ class SendFeedbackToUserUseCaseTest {
     @Test void shouldRejectSelfEvaluation() {
         var sender = FeedbackFixture.sender();
         assertThrows(EvaluateYourSelfException.class, () -> useCase.execute(sender, FeedbackFixture.request(sender)));
-        verifyNoInteractions(userRepository, feedBackRepository, feedBackMapper, eventPublisher);
+        verifyNoInteractions(userRepository, feedBackRepository, feedBackMapper, auditEventRequestedEventSend);
     }
     @Test void shouldRejectMissingReceiver() {
         var sender = FeedbackFixture.sender();
         var receiver = FeedbackFixture.receiver(sender);
         when(userRepository.findByIdAndPrefectureIdActive(receiver.getId(), sender.getPrefecture().getId())).thenReturn(Optional.empty());
         assertThrows(UserNotFoundExceptions.class, () -> useCase.execute(sender, FeedbackFixture.request(receiver)));
-        verifyNoInteractions(feedBackRepository, feedBackMapper, eventPublisher);
+        verifyNoInteractions(feedBackRepository, feedBackMapper, auditEventRequestedEventSend);
         verify(userRepository, never()).save(any());
     }
     @Test void shouldRejectSameRole() {
@@ -79,7 +80,7 @@ class SendFeedbackToUserUseCaseTest {
         receiver.setRole(sender.getRole());
         when(userRepository.findByIdAndPrefectureIdActive(receiver.getId(), sender.getPrefecture().getId())).thenReturn(Optional.of(receiver));
         assertThrows(EvaluationSameRoleException.class, () -> useCase.execute(sender, FeedbackFixture.request(receiver)));
-        verifyNoInteractions(feedBackRepository, feedBackMapper, eventPublisher);
+        verifyNoInteractions(feedBackRepository, feedBackMapper, auditEventRequestedEventSend);
         verify(userRepository, never()).save(any());
     }
 }

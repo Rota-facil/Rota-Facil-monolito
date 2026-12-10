@@ -1,5 +1,6 @@
 package com.rota.facil.users.business.useCases.users;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.users.business.helpers.users.ValidateCpfHelper;
 import com.rota.facil.users.business.helpers.users.ValidateEmailHelper;
@@ -11,7 +12,6 @@ import com.rota.facil.users.persistence.mappers.UserMapper;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 
 @UseCase
 @RequiredArgsConstructor
@@ -20,7 +20,7 @@ public class UpdateAccountUseCase {
     private final ValidateCpfHelper validateCpfHelper;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     public UserResponse execute(UserEntity currentUser, UpdateAccountRequest request) {
         UpdateUserData updateUserData = this.userMapper.map(request);
@@ -31,7 +31,7 @@ public class UpdateAccountUseCase {
         currentUser.update(updateUserData);
 
         UserEntity saved = this.userRepository.save(currentUser);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "USER", saved.getId(), saved.getId(), saved.getName(), saved.getEmail(),
                 saved.getRole().name(), saved.getPrefecture() == null ? null : saved.getPrefecture().getId(), true,
                 "Conta atualizada", java.util.Map.of(), java.util.Map.of(), java.util.List.of()

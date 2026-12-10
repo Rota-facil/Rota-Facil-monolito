@@ -1,5 +1,6 @@
 package com.rota.facil.journey.business.useCases.routes;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.journey.business.helpers.routes.CreateRouteRecurringHelper;
 import com.rota.facil.journey.business.helpers.routes.FindRouteByIdAndPrefectureIdHelper;
@@ -24,7 +25,6 @@ import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -40,7 +40,7 @@ public class UpdateRouteUseCase {
     private final VehicleRepository vehicleRepository;
     private final RouteRepository routeRepository;
     private final RouteMapper routeMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     @Transactional
     public RouteResponse execute(UserEntity currentUser, UpdateRouteRequest request, UUID routeId) {
@@ -92,7 +92,7 @@ public class UpdateRouteUseCase {
         routeFound.setDaysOfWeek(new HashSet<>(request.daysOfWeek()));
 
         RouteEntity routeSaved = this.routeRepository.save(routeFound);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "ROUTE", routeSaved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Rota atualizada", java.util.Map.of(), java.util.Map.of(), java.util.List.of()

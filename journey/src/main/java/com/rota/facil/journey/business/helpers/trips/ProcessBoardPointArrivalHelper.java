@@ -1,5 +1,8 @@
 package com.rota.facil.journey.business.helpers.trips;
 
+import com.rota.facil.messaging.send.BoardPointArrivalNotificationEventSend;
+import com.rota.facil.messaging.send.TripFinishedEventSend;
+import com.rota.facil.messaging.send.TripFinishedNotificationEventSend;
 import com.rota.facil.journey.domain.Delay;
 import com.rota.facil.journey.domain.Progress;
 import com.rota.facil.journey.persistence.entities.BoardPointRouteEntity;
@@ -13,7 +16,6 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -34,7 +36,9 @@ public class ProcessBoardPointArrivalHelper {
     private final TripUserRepository tripUserRepository;
     private final VehicleRepository vehicleRepository;
     private final TripNotificationEventFactory tripNotificationEventFactory;
-    private final ApplicationEventPublisher eventPublisher;
+    private final BoardPointArrivalNotificationEventSend boardPointArrivalNotificationEventSend;
+    private final TripFinishedEventSend tripFinishedEventSend;
+    private final TripFinishedNotificationEventSend tripFinishedNotificationEventSend;
 
     public void execute(TripEntity trip, BoardPointEntity boardPoint, LocalDateTime arrivalDate) {
         var route = trip.getRoute();
@@ -67,7 +71,7 @@ public class ProcessBoardPointArrivalHelper {
         Delay delay = this.calculateDelayHelper.execute(routeBoardPoint.getBoardTimeGoing(), arrivalDate.toLocalTime());
         trip.addNewStatus(Progress.BOARD_POINT_ARRIVAL, boardPoint.getName(), delay);
         this.tripRepository.save(trip);
-        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.boardPointArrival(trip, boardPoint, false));
+        boardPointArrivalNotificationEventSend.execute(this.tripNotificationEventFactory.boardPointArrival(trip, boardPoint, false));
     }
 
     public void processReturn(TripEntity trip, BoardPointEntity boardPoint, BoardPointRouteEntity routeBoardPoint,
@@ -78,7 +82,7 @@ public class ProcessBoardPointArrivalHelper {
         this.boardPointVisitedRepository.save(visited);
         Delay delay = this.calculateDelayHelper.execute(routeBoardPoint.getBoardTimeFinish(), arrivalDate.toLocalTime());
         trip.addNewStatus(Progress.BOARD_POINT_ARRIVAL, boardPoint.getName(), delay);
-        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.boardPointArrival(trip, boardPoint, true));
+        boardPointArrivalNotificationEventSend.execute(this.tripNotificationEventFactory.boardPointArrival(trip, boardPoint, true));
 
         if (!tripStatusRepository.existsByTripIdAndProgress(trip.getId(), Progress.RETURN_FINISHED)
                 && this.allInstitutionsAndBoardPointsVisitedInReturn(trip)) {
@@ -96,8 +100,8 @@ public class ProcessBoardPointArrivalHelper {
 
             trip.getVehicle().moveToOutOperation();
             this.vehicleRepository.save(trip.getVehicle());
-            this.eventPublisher.publishEvent(this.tripNotificationEventFactory.finished(trip));
-            this.eventPublisher.publishEvent(this.tripNotificationEventFactory.finishedNotification(trip));
+            tripFinishedEventSend.execute(this.tripNotificationEventFactory.finished(trip));
+            tripFinishedNotificationEventSend.execute(this.tripNotificationEventFactory.finishedNotification(trip));
         }
 
         tripRepository.save(trip);

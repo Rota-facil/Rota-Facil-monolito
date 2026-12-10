@@ -1,5 +1,6 @@
 package com.rota.facil.files.business.useCases.users.admins;
 
+import com.rota.facil.messaging.send.DocumentEvaluatedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.files.domain.enums.FileValidationStatus;
 import com.rota.facil.files.domain.enums.FileCategory;
@@ -11,7 +12,6 @@ import com.rota.facil.files.persistence.entities.FileWithValidationEntity;
 import com.rota.facil.files.persistence.repositories.FileWithValidationRepository;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -21,7 +21,7 @@ import java.util.UUID;
 public class EvaluateDocumentUseCase {
     private final FileWithValidationRepository fileWithValidationRepository;
     private final FileMapper fileMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final DocumentEvaluatedEventSend documentEvaluatedEventSend;
 
     @Transactional
     public FileWithValidationResponse execute(UUID documentId, FileValidationStatus fileValidationStatus, UserEntity currentUser) {
@@ -44,7 +44,7 @@ public class EvaluateDocumentUseCase {
                     ? "matrícula escolar"
                     : "documento";
 
-            this.eventPublisher.publishEvent(new DocumentEvaluatedEvent(
+            documentEvaluatedEventSend.execute(new DocumentEvaluatedEvent(
                     documentOwner.getName(),
                     documentOwner.getEmail(),
                     documentType,

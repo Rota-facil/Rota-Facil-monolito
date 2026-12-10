@@ -1,5 +1,7 @@
 package com.rota.facil.users.business.useCases.admin;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.DriverCreatedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.messaging.events.internal.DriverCreatedEvent;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
@@ -14,7 +16,6 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.mappers.UserMapper;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +30,8 @@ public class CreateDriverUseCase {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
+    private final DriverCreatedEventSend driverCreatedEventSend;
 
     @Transactional
     public UserResponse execute(UserEntity currentUser, CreateDriverRequest createDriver) {
@@ -47,13 +49,13 @@ public class CreateDriverUseCase {
 
         UserEntity savedDriver = this.userRepository.save(driverEntity);
 
-        this.eventPublisher.publishEvent(new DriverCreatedEvent(
+        driverCreatedEventSend.execute(new DriverCreatedEvent(
                 savedDriver.getName(),
                 savedDriver.getEmail(),
                 driverPassword,
                 prefectureFound.getName()
         ));
-        this.eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "CREATE", "USER", savedDriver.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Motorista criado", java.util.Map.of(), java.util.Map.of("active", savedDriver.getActive()),

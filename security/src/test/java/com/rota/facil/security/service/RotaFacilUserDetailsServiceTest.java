@@ -18,6 +18,13 @@ import static org.mockito.Mockito.*;
 class RotaFacilUserDetailsServiceTest {
  @Mock UserRepository repository;
  @InjectMocks RotaFacilUserDetailsService service;
+ @Test void rejectsActiveAccountWhilePrefectureDeactivationIsStillBeingConsumed() {
+     var user=UserFixture.validUser();
+     user.setPrefecture(com.rota.facil.prefectures.persistence.entitites.PrefectureEntity.builder()
+             .id(java.util.UUID.randomUUID()).active(false).build());
+     when(repository.findByEmailAndActiveTrue(user.getEmail())).thenReturn(Optional.of(user));
+     assertThrows(UserNotFoundExceptions.class,()->service.loadUserByUsername(user.getEmail()));
+ }
  @Test @DisplayName("Carrega usuario ativo pelo email") void success(){
  var user=UserFixture.validUser();
  when(repository.findByEmailAndActiveTrue(user.getEmail())).thenReturn(Optional.of(user));

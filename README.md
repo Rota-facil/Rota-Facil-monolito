@@ -17,7 +17,9 @@ Este repositório representa a arquitetura nova do sistema. Ele substitui a anti
 - [Arquivos e MinIO](#arquivos-e-minio)
 - [Integração com inteligência](#integração-com-inteligência)
 - [Execução local](#execução-local)
+- [Testes de mutação com PIT](#testes-de-mutação-com-pit)
 - [Estrutura de código](#estrutura-de-código)
+- [Diagrama de classes](#diagrama-de-classes)
 - [Pontos de atenção](#pontos-de-atenção)
 
 ## Visão geral
@@ -43,7 +45,7 @@ O projeto é um **monólito multimodular**:
 - existe um único processo Spring Boot e um único contexto de aplicação;
 - os domínios continuam separados em módulos Maven;
 - os módulos compartilham a mesma JVM, banco e transação quando necessário;
-- a comunicação interna é feita por injeção de dependência, chamadas diretas e eventos Spring;
+- a comunicação interna é feita por injeção de dependência, chamadas diretas, ports/adapters e eventos RabbitMQ;
 - não há gateway, service discovery ou comunicação HTTP entre os módulos de domínio;
 - a integração externa de inteligência continua sendo HTTP, por meio do `client-http`.
 
@@ -65,12 +67,12 @@ flowchart TB
     Files --> Minio[MinIO]
     App --> PostgreSQL[(PostgreSQL + PostGIS)]
 
-    Prefectures -. eventos Spring .-> Users
-    Prefectures -. eventos Spring .-> Places
-    Prefectures -. eventos Spring .-> Vehicles
-    Prefectures -. eventos Spring .-> Files
-    Places -. eventos Spring .-> Journey
-    Vehicles -. eventos Spring .-> Journey
+    Prefectures -. eventos RabbitMQ .-> Users
+    Prefectures -. eventos RabbitMQ .-> Places
+    Prefectures -. eventos RabbitMQ .-> Vehicles
+    Prefectures -. eventos RabbitMQ .-> Journey
+    Places -->|ports de validação| Journey
+    Vehicles -. eventos RabbitMQ .-> Journey
 ```
 
 ### Camadas dentro de cada domínio
@@ -109,8 +111,9 @@ A regra de negócio não fica concentrada em um `Service` gigante. Cada operaç�
 | `journey` | Operação do transporte | Rotas, viagens, recorrência, check-in, localização, status, lotação, métricas e mapa de calor |
 | `interactions` | Avaliações | Feedback entre estudantes e motoristas |
 | `files` | Arquivos | Fotos, documentos, CNH, comprovante de matrícula e mapas de calor |
-| `notification` | Notificações por e-mail | Templates Thymeleaf, envio SMTP assíncrono e listeners para contas, prefeituras e viagens |
+| `notification` | Notificações por e-mail | Templates Thymeleaf, consumo RabbitMQ e envio SMTP com retry para contas, prefeituras e viagens |
 | `client-http` | Clientes externos | Cliente HTTP tipado para o serviço de inteligência |
+| `messaging` | Mensageria RabbitMQ | Contratos, uma classe de envio por evento, exchanges, filas, conversão, confirmação e retry |
 | `annotations` | Infraestrutura compartilhada | Anotação `@UseCase`, usada para registrar casos de uso como componentes Spring |
 
 ### Dependências e composição
@@ -421,7 +424,7 @@ Em ambientes reais, chaves, senhas e API keys devem ser fornecidas pelo ambiente
 - Java 21;
 - Maven Wrapper (`./mvnw`);
 - Docker e Docker Compose;
-- PostgreSQL/PostGIS e MinIO, ou os containers deste projeto;
+- PostgreSQL/PostGIS, MinIO e RabbitMQ, ou os containers deste projeto;
 - credenciais Google apenas se o fluxo Google for utilizado;
 - serviço de inteligência apenas para o mapa de calor.
 
@@ -430,6 +433,8 @@ Em ambientes reais, chaves, senhas e API keys devem ser fornecidas pelo ambiente
 ```bash
 docker compose up -d
 ```
+
+Antes de iniciar o backend, configure a conexão com o broker usando as variáveis de [.env.rabbitmq.example](.env.rabbitmq.example). Os eventos usam JSON, sem chave de criptografia de payload.
 
 ### Compilar todos os módulos
 
@@ -455,7 +460,7 @@ curl http://localhost:8080/actuator/health
 
 Os testes de API ficam em `application/src/test/java/com/rota/facil/integration`, porque o módulo `application` reúne os domínios do monólito. A suíte `RoutesTestcontainersIT` declara `@Testcontainers`, `@SpringBootTest` e `@AutoConfigureMockMvc`: as requisições passam pelos filtros de segurança, controllers, casos de uso, mappers e repositories reais.
 
-Na própria classe de teste, dois campos estáticos com `@Container` declaram PostgreSQL/PostGIS e armazenamento compatível com MinIO. A extensão JUnit do Testcontainers inicia os containers antes dos testes da classe e os encerra depois. `@DynamicPropertySource` fornece ao Spring as URLs e credenciais das portas dinâmicas; o Flyway aplica as migrations da aplicação. Não é necessário subir o compose nem iniciar o backend pela IDE.
+A classe base `InfrastructureIntegrationSupport` declara três containers: PostgreSQL/PostGIS, armazenamento compatível com MinIO e RabbitMQ. A extensão JUnit do Testcontainers inicia os containers antes dos testes da classe e os encerra depois. `@DynamicPropertySource` fornece ao Spring as URLs e credenciais das portas dinâmicas; o Flyway aplica as migrations da aplicação. Não é necessário subir o compose nem iniciar o backend pela IDE.
 
 Com Java 21 e Docker disponíveis, execute na raiz deste repositório:
 
@@ -467,9 +472,62 @@ O comando executa os testes unitários dos módulos necessários e os testes `*I
 
 Os cenários verificam login e JWT, rejeição de senha incorreta, acesso sem autenticação, restrição de criação de rotas a administradores, persistência das associações da rota, geração de viagens conforme o dia selecionado, criação sem veículos, validação de campos obrigatórios, paginação, separação entre prefeituras e desativação de rotas.
 
+A suíte `RabbitMessagingTestcontainersIT` verifica fanout da desativação, publicação após commit, rollback, duplicatas, retry com rollback dos efeitos, DLQ, criação de administrador com payload JSON e falhas SMTP. Antes de cada cenário, os consumidores são parados, as filas são limpas e os dados do banco de teste são truncados.
+
 O perfil `application-integration.properties` fornece configurações exclusivas de teste. As chaves RSA são geradas em memória e os dados são limpos antes de cada cenário, apenas no banco criado pelo Testcontainers. A classe usa `@Execution(SAME_THREAD)` para executar os cenários sequencialmente e `@DirtiesContext(AFTER_CLASS)` para descartar o contexto Spring ao concluir a classe. As verificações SQL observam os dados efetivamente persistidos pelas requisições, sem uma transação de teste envolvendo todo o cenário.
 
-Somente o envio de e-mails é substituído por `@MockitoBean JavaMailSender`, evitando SMTP externo. Banco, autenticação e armazenamento são reais; OAuth Google, inteligência e OSRM não são exercitados nesta suíte. A presença do container MinIO permite inicializar a aplicação completa, mas os testes de rotas não validam operações com arquivos.
+Somente o envio de e-mails é substituído por `@MockitoBean JavaMailSender`, evitando SMTP externo. Banco, RabbitMQ, autenticação e armazenamento são reais; OAuth Google, inteligência e OSRM não são exercitados nesta suíte. A presença do container MinIO permite inicializar a aplicação completa, mas os testes de rotas não validam operações com arquivos.
+
+## Testes de mutação com PIT
+
+O perfil Maven `mutation`, definido no `pom.xml` da raiz, disponibiliza o plugin `pitest-maven` e seu adaptador `pitest-junit5-plugin`. Essa configuração é herdada pelos módulos; não há um módulo novo nem uma dependência de produção do PIT. O adaptador fica nas dependências do plugin e permite reaproveitar os testes JUnit Jupiter existentes.
+
+O PIT altera temporariamente o bytecode compilado e executa os testes para verificar se detectam a mudança. Os arquivos Java de produção e de testes não são reescritos. O perfil não associa a análise ao ciclo normal do Maven: `./mvnw test`, `./mvnw verify` e `./mvnw -Pmutation test` não executam mutações. É necessário solicitar o objetivo `pitest:mutationCoverage` explicitamente.
+
+### Executar no módulo journey
+
+Com Java 21, execute na raiz deste repositório:
+
+```bash
+# Compilar e instalar o módulo e suas dependências locais.
+./mvnw -pl journey -am install -DskipTests
+
+# Analisar somente o módulo journey com seus testes unitários.
+./mvnw -pl journey -Pmutation test-compile pitest:mutationCoverage
+```
+
+A preparação deve ser repetida quando as dependências locais forem alteradas. O segundo comando não usa `-am`, para que a análise não seja executada também nos módulos auxiliares.
+
+Por padrão, são analisadas as classes em `com.rota.facil.*.business.*`, usando os testes `com.rota.facil.*Test`. Assim, no `journey`, o recorte inclui casos de uso e helpers de rotas, viagens e métricas, sem misturar entidades, DTOs ou implementações geradas de mappers. Testes `*IT`, `*IntegrationTest` e `*OAuth2PostgresPersistenceTest` ficam excluídos. Essa análise unitária não exige subir o backend, Docker, PostgreSQL ou MinIO.
+
+Para restringir a análise aos casos de uso de viagens:
+
+```bash
+./mvnw -pl journey -Pmutation test-compile pitest:mutationCoverage \
+  '-Dpitest.targetClasses=com.rota.facil.journey.business.useCases.trips.*'
+```
+
+Para outro módulo, substitua `journey` nos dois comandos. O filtro `pitest.targetClasses` pode ser sobrescrito quando a camada desejada estiver fora de `business`; `pitest.targetTests` permite restringir os testes considerados. As classes analisadas continuam sendo as do módulo selecionado, sem ativar análise entre módulos.
+
+### Consultar o resultado
+
+Os relatórios da última execução ficam em:
+
+- `journey/target/pit-reports/index.html`: visão navegável por pacote, classe, linha e mutação;
+- `journey/target/pit-reports/mutations.xml`: resultados para processamento automatizado.
+
+Uma nova análise no mesmo módulo substitui esses relatórios. O diretório `target` já é ignorado pelo Git.
+
+| Resultado | Interpretação |
+|---|---|
+| `KILLED` | Um teste detectou a mutação. |
+| `SURVIVED` | Os testes que exercitam o trecho não detectaram a alteração; revisar dados e asserções, considerando possíveis mutações equivalentes. |
+| `NO_COVERAGE` | Nenhum teste executou o trecho alterado. |
+| `TIMED_OUT` | A execução excedeu o tempo permitido; avaliar a causa antes de interpretar o resultado. |
+
+Nesta configuração inicial não há um percentual mínimo de mutação exigido para aprovar o build. Portanto, `BUILD SUCCESS` significa que a análise terminou, não que todas as mutações foram detectadas. A cobertura de mutação avalia a capacidade dos testes de detectar mudanças e deve ser interpretada separadamente da cobertura de linhas.
+
+Referências: [PIT com Maven](https://pitest.org/quickstart/maven/) e [adaptador JUnit Platform](https://github.com/pitest/pitest-junit5-plugin).
 
 ## Estrutura de código
 
@@ -492,6 +550,10 @@ Somente o envio de e-mails é substituído por `@MockitoBean JavaMailSender`, ev
 └── Dockerfile
 ```
 
+## Diagrama de classes
+
+As entidades atuais do monólito estão documentadas em [docs/diagrama-classes](docs/diagrama-classes/README.md), com um diagrama por módulo. O [visualizador](docs/diagrama-classes/index.html) permite selecionar o módulo e ampliar a imagem. Os 10 módulos com entidades têm versões SVG, PNG e arquivos editáveis `.drawio`; as referências externas permanecem nos atributos para manter cada diagrama legível.
+
 ## Padrões de implementação
 
 ### Casos de uso + helpers
@@ -504,11 +566,19 @@ Helpers encapsulam operações menores e reutilizáveis, por exemplo localizar r
 
 Controllers recebem requests e devolvem responses. Entidades JPA não deveriam ser o contrato público da API. Mappers como `RouteMapper`, `TripMapper`, `UserMapper`, `McpInstitutionMapper` e `FileMapper` fazem a conversão.
 
+### Validação entre módulos com ports/adapters
+
+O módulo `places` define dois contratos síncronos independentes em `domain/intermodule/ports/journey`: `ValidateInstitutionDeactivationPort` e `ValidateBoardPointDeactivationPort`. Cada caso de uso de desativação consulta seu port antes de alterar a entidade.
+
+O módulo `journey` implementa esses contratos com `ValidateInstitutionDeactivationAdapter` e `ValidateBoardPointDeactivationAdapter`, em `domain/intermodule/adapters`. Os adapters consultam as viagens em andamento e lançam, respectivamente, `InstitutionInActiveTripException` ou `BoardPointInActiveTripException` quando a desativação não é permitida. A operação é interrompida antes da alteração e da publicação da auditoria.
+
 ### Eventos internos
 
-Eventos Spring são usados para desacoplamento dentro do monólito. Exemplos: desativação de prefeitura notifica `users`, `places`, `vehicles` e `files`; exclusão de veículo é observada por `journey`; exclusão/desativação de instituição ou ponto é validada contra rotas e viagens; criação de prefeitura dispara a criação do administrador padrão.
+Os 20 contratos de evento usam RabbitMQ, com infraestrutura e classes de envio em `messaging`. Os 23 consumidores continuam nos módulos responsáveis pelas ações de negócio e usam `@RabbitListener`. A desativação de prefeitura possui quatro filas independentes, para `users`, `places`, `vehicles` e `journey`; criação de administrador e envio do e-mail são etapas separadas.
 
-Esses eventos são síncronos no processo atual, salvo mudança explícita de implementação. Eventos operacionais de viagem são publicados pelo módulo `journey` e consumidos pelo módulo `notification` após o commit para persistir avisos destinados a alunos, motoristas e administradores da prefeitura. Usuários `SUPERUSER` não recebem notificações operacionais.
+As publicações aguardam o commit da transação e a confirmação do broker. Filas quorum duráveis, mensagens persistentes, retry e uma DLQ por consumidor permitem recuperar falhas de consumo. `consumed_messages_tb` impede reaplicar a mesma mensagem na mesma fila, gravando o recibo e as alterações de banco em uma única transação. As validações de desativação de instituição e ponto continuam síncronas pelos dois ports/adapters.
+
+**Sem outbox:** ainda existe uma janela de perda entre o commit no banco e a publicação no broker. Isso também se aplica a eventos produzidos por consumidores, como `AdminCreatedEvent`. Confirmação RabbitMQ não torna banco e broker uma transação atômica. Detalhes da configuração, catálogo e recuperação estão em [docs/messaging/README.md](docs/messaging/README.md).
 
 ## Pontos de atenção encontrados na análise
 
@@ -522,7 +592,7 @@ Esta seção descreve o estado observado no código, não necessariamente bugs j
 6. **Chaves com fallback no properties:** há chaves RSA e credenciais de desenvolvimento como fallback. Elas devem ser substituídas por secrets externos e rotacionadas antes de qualquer ambiente público.
 7. **Filtro de comunicação com inteligência:** o filtro usa o header `x-api-key` e deve tratar sua ausência com segurança antes de chamar `equals`; também é importante garantir que a leitura do body não interfira no processamento posterior da requisição. Além disso, o matcher atual está configurado para `/files/heat-map`, enquanto o controller recebe `/files/heat-map/{routeId}`.
 8. **Contrato do mapa de calor:** o `intelligence-service` espera uma resposta JSON contendo `presignedUrl`, mas o `HeatMapRouteController` atual do monólito declara `ResponseEntity<Void>`. Esse contrato precisa ser alinhado para o fluxo retornar a URL gerada ao chamador.
-9. **Cobertura automatizada:** há testes unitários nos módulos e uma suíte de 13 cenários de integração em `application/src/test/java/com/rota/facil/integration`, com MockMvc, PostgreSQL/PostGIS e MinIO gerenciados por Testcontainers. Ela cobre autenticação, permissões, persistência, recorrência, paginação e isolamento de rotas por prefeitura. O ciclo operacional completo de viagens e os demais domínios ainda precisam de ampliação dos testes de integração.
+9. **Cobertura automatizada:** há testes unitários nos módulos e suítes de integração em `application/src/test/java/com/rota/facil/integration`, com MockMvc, PostgreSQL/PostGIS, MinIO e RabbitMQ gerenciados por Testcontainers. Ela cobre autenticação, permissões, persistência, recorrência, paginação e isolamento de rotas por prefeitura. O ciclo operacional completo de viagens e os demais domínios ainda precisam de ampliação dos testes de integração.
 10. **Processamento de recorrências e viagens:** criação e atualização de rotas têm regras dependentes do dia atual e do estado das viagens. Alterações nesse fluxo devem ser verificadas com cenários de rota ativa, viagem iniciada, veículo alterado e associação removida.
 
 ## Direção recomendada para a evolução

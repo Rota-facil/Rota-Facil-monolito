@@ -1,0 +1,122 @@
+[
+  {
+    "module": "audit",
+    "entities": 1,
+    "width": 760,
+    "height": 729,
+    "internalEdges": 0,
+    "files": [
+      "audit.svg",
+      "audit.png",
+      "audit.drawio"
+    ]
+  },
+  {
+    "module": "files",
+    "entities": 7,
+    "width": 1736,
+    "height": 1700,
+    "internalEdges": 5,
+    "files": [
+      "files.svg",
+      "files.png",
+      "files.drawio"
+    ]
+  },
+  {
+    "module": "interactions",
+    "entities": 1,
+    "width": 760,
+    "height": 553,
+    "internalEdges": 0,
+    "files": [
+      "interactions.svg",
+      "interactions.png",
+      "interactions.drawio"
+    ]
+  },
+  {
+    "module": "journey",
+    "entities": 10,
+    "width": 1645,
+    "height": 1711,
+    "internalEdges": 9,
+    "files": [
+      "journey.svg",
+      "journey.png",
+      "journey.drawio"
+    ]
+  },
+  {
+    "module": "notification",
+    "entities": 1,
+    "width": 760,
+    "height": 663,
+    "internalEdges": 0,
+    "files": [
+      "notification.svg",
+      "notification.png",
+      "notification.drawio"
+    ]
+  },
+  {
+    "module": "places",
+    "entities": 2,
+    "width": 1085,
+    "height": 575,
+    "internalEdges": 0,
+    "files": [
+      "places.svg",
+      "places.png",
+      "places.drawio"
+    ]
+  },
+  {
+    "module": "prefectures",
+    "entities": 2,
+    "width": 1085,
+    "height": 839,
+    "internalEdges": 0,
+    "files": [
+      "prefectures.svg",
+      "prefectures.png",
+      "prefectures.drawio"
+    ]
+  },
+  {
+    "module": "security",
+    "entities": 2,
+    "width": 1085,
+    "height": 487,
+    "internalEdges": 0,
+    "files": [
+      "security.svg",
+      "security.png",
+      "security.drawio"
+    ]
+  },
+  {
+    "module": "users",
+    "entities": 1,
+    "width": 760,
+    "height": 971,
+    "internalEdges": 0,
+    "files": [
+      "users.svg",
+      "users.png",
+      "users.drawio"
+    ]
+  },
+  {
+    "module": "vehicles",
+    "entities": 1,
+    "width": 760,
+    "height": 751,
+    "internalEdges": 0,
+    "files": [
+      "vehicles.svg",
+      "vehicles.png",
+      "vehicles.drawio"
+    ]
+  }
+]

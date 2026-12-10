@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.routes;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+
 import com.rota.facil.journey.business.helpers.routes.CreateRouteRecurringHelper;
 import com.rota.facil.journey.business.helpers.trips.GeneratePathTripNearestNeighborHelper;
 import com.rota.facil.journey.domain.Shift;
@@ -23,7 +25,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalTime;
 import java.util.List;
@@ -43,7 +44,7 @@ class CreateRouteUseCaseTest {
     @Mock InstitutionRepository institutionRepository;
     @Mock BoardPointRepository boardPointRepository;
     @Mock GeneratePathTripNearestNeighborHelper pathHelper;
-    @Mock ApplicationEventPublisher eventPublisher;
+    @Mock private AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     @ParameterizedTest
     @ValueSource(ints = {0, 2})
@@ -78,7 +79,7 @@ class CreateRouteUseCaseTest {
         var helper = new CreateRouteRecurringHelper(recurringRepository, vehicleRepository);
         var useCase = new CreateRouteUseCase(helper, pathHelper, tripRepository,
                 routeRepository, recurringRepository, institutionRepository, boardPointRepository,
-                Mappers.getMapper(RouteMapper.class), eventPublisher);
+                Mappers.getMapper(RouteMapper.class), auditEventRequestedEventSend);
 
         var response = useCase.execute(user, request);
 

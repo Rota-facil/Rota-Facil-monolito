@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.helpers.trips;
 
+import com.rota.facil.messaging.send.InstitutionArrivalNotificationEventSend;
+
 import com.rota.facil.journey.domain.*;
 import com.rota.facil.journey.persistence.entities.*;
 import com.rota.facil.journey.persistence.repositories.*;
@@ -11,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import java.time.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -28,7 +29,7 @@ class ProcessInstitutionArrivalHelperTest {
     @Mock IsTimeInIntervalHelper isTimeInIntervalHelper;
     @Mock CalculateDelayHelper calculateDelayHelper;
     @Mock TripNotificationEventFactory tripNotificationEventFactory;
-    @Mock ApplicationEventPublisher eventPublisher;
+    @Mock private InstitutionArrivalNotificationEventSend institutionArrivalNotificationEventSend;
     @InjectMocks ProcessInstitutionArrivalHelper helper;
 
     private static final LocalDateTime ARRIVAL = LocalDateTime.of(2026, 12, 7, 8, 0);
@@ -69,7 +70,7 @@ class ProcessInstitutionArrivalHelperTest {
         assertEquals(Delay.PUNCTUAL, trip.getTripStatus().getFirst().getDelay());
         verify(institutionVisitedRepository).save(visited);
         verify(tripRepository).save(trip);
-        verify(eventPublisher).publishEvent(event);
+        verify(institutionArrivalNotificationEventSend).execute(event);
     }
 
     @Test
@@ -80,7 +81,7 @@ class ProcessInstitutionArrivalHelperTest {
         assertNull(trip.getTripStatus());
         verify(institutionVisitedRepository).findByInstitutionIdAndTripId(place.getId(), trip.getId());
         verify(institutionVisitedRepository, never()).save(any());
-        verifyNoInteractions(tripRepository, eventPublisher, tripNotificationEventFactory);
+        verifyNoInteractions(tripRepository, institutionArrivalNotificationEventSend, tripNotificationEventFactory);
     }
 
     @Test
@@ -94,6 +95,6 @@ class ProcessInstitutionArrivalHelperTest {
         assertTrue(visited.isGoing());
         assertNull(trip.getTripStatus());
         verify(institutionVisitedRepository, never()).save(any());
-        verifyNoInteractions(tripRepository, eventPublisher, tripNotificationEventFactory, calculateDelayHelper);
+        verifyNoInteractions(tripRepository, institutionArrivalNotificationEventSend, tripNotificationEventFactory, calculateDelayHelper);
     }
 }

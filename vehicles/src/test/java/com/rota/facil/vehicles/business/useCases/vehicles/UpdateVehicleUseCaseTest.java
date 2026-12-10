@@ -1,10 +1,11 @@
 package com.rota.facil.vehicles.business.useCases.vehicles;
+
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import com.rota.facil.vehicles.fixture.VehicleFixture;
 import com.rota.facil.vehicles.business.helpers.*;
 import com.rota.facil.vehicles.domain.*;
@@ -27,12 +28,12 @@ class UpdateVehicleUseCaseTest {
     @Mock FindDriverForVehicleUpdateHelper driverHelper;
     @Mock VehicleRepository repository;
     @Mock VehicleMapper mapper;
-    @Mock ApplicationEventPublisher publisher;
+    @Mock private AuditEventRequestedEventSend auditEventRequestedEventSend;
     @InjectMocks UpdateVehicleUseCase useCase;
     @Test void updatesVehicle() { var user = VehicleFixture.driver(); var vehicle = VehicleFixture.vehicle(); var pid = user.getPrefecture().getId(); var request=new UpdateVehicleRequest(null,50L,"XYZ1A23",VehicleStatus.OUT_OF_OPERATION); var data=new UpdateVehicleData(request.capacity(),request.plate(),request.status(),null);
         var response=new UpdateVehicleResponse(vehicle.getId(),null,pid,request.capacity(),request.plate(),true,request.status(),vehicle.getVehicleType(),vehicle.getCreatedAt());
         when(helper.execute(vehicle.getId(),pid)).thenReturn(vehicle); when(driverHelper.execute(null,pid,vehicle)).thenReturn(null); when(mapper.map(request,null)).thenReturn(data); when(repository.save(vehicle)).thenReturn(vehicle); when(mapper.mapToUpdateResponse(vehicle)).thenReturn(response);
-        var result=useCase.execute(vehicle.getId(),request,user); assertEquals(request.plate(),vehicle.getPlate()); assertEquals(request.capacity(),vehicle.getCapacity()); assertEquals(vehicle.getPlate(),result.plate()); verify(repository).save(vehicle); verify(publisher).publishEvent(any(AuditEventRequestedEvent.class));
+        var result=useCase.execute(vehicle.getId(),request,user); assertEquals(request.plate(),vehicle.getPlate()); assertEquals(request.capacity(),vehicle.getCapacity()); assertEquals(vehicle.getPlate(),result.plate()); verify(repository).save(vehicle); verify(auditEventRequestedEventSend).execute(any(AuditEventRequestedEvent.class));
     }
-    @Test void rejectsMissingVehicle() { var user = VehicleFixture.driver(); var vehicle = VehicleFixture.vehicle(); var pid = user.getPrefecture().getId(); var request=new UpdateVehicleRequest(null,50L,"XYZ1A23",VehicleStatus.OUT_OF_OPERATION); when(helper.execute(vehicle.getId(),pid)).thenThrow(new VehicleNotFoundException()); assertThrows(VehicleNotFoundException.class,()->useCase.execute(vehicle.getId(),request,user)); verifyNoInteractions(driverHelper,repository,mapper,publisher); }
+    @Test void rejectsMissingVehicle() { var user = VehicleFixture.driver(); var vehicle = VehicleFixture.vehicle(); var pid = user.getPrefecture().getId(); var request=new UpdateVehicleRequest(null,50L,"XYZ1A23",VehicleStatus.OUT_OF_OPERATION); when(helper.execute(vehicle.getId(),pid)).thenThrow(new VehicleNotFoundException()); assertThrows(VehicleNotFoundException.class,()->useCase.execute(vehicle.getId(),request,user)); verifyNoInteractions(driverHelper,repository,mapper,auditEventRequestedEventSend); }
 }

@@ -27,9 +27,22 @@ abstract class BackendIntegrationSupport {
     // Only SMTP is replaced. Security, use cases, mappers, repositories and storage are real.
     @MockitoBean JavaMailSender mailSender;
 
+    @Autowired protected org.springframework.amqp.rabbit.listener.RabbitListenerEndpointRegistry listeners;
+    @Autowired protected org.springframework.amqp.rabbit.core.RabbitAdmin rabbitAdmin;
+
     @BeforeEach
-    void cleanDomainData() {
-        jdbc.execute("TRUNCATE TABLE prefectures_tb, routes_tb, audit_events, notifications_tb CASCADE");
+    void cleanDomainData() throws InterruptedException {
+        var stopped = new java.util.concurrent.CountDownLatch(1);
+        listeners.stop(stopped::countDown);
+        org.junit.jupiter.api.Assertions.assertTrue(stopped.await(30, java.util.concurrent.TimeUnit.SECONDS));
+        for (var subscription : com.rota.facil.messaging.config.RabbitQueues.subscriptions()) {
+            rabbitAdmin.purgeQueue(subscription.queue());
+            rabbitAdmin.purgeQueue(subscription.deadLetterQueue());
+        }
+        jdbc.execute("TRUNCATE TABLE prefectures_tb, routes_tb, audit_events, notifications_tb, consumed_messages_tb CASCADE");
+        org.mockito.Mockito.when(mailSender.createMimeMessage()).thenAnswer(invocation ->
+                new jakarta.mail.internet.MimeMessage(jakarta.mail.Session.getInstance(new java.util.Properties())));
+        listeners.start();
     }
 
     protected Tenant tenant() throws Exception {

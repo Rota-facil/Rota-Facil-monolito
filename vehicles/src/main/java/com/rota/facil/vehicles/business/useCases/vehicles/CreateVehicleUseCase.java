@@ -1,5 +1,6 @@
 package com.rota.facil.vehicles.business.useCases.vehicles;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.users.http.exceptions.UserNotFoundExceptions;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
@@ -11,7 +12,6 @@ import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
-import org.springframework.context.ApplicationEventPublisher;
 
 @UseCase
 @RequiredArgsConstructor
@@ -19,7 +19,7 @@ public class CreateVehicleUseCase {
     private final UserRepository userRepository;
     private final VehicleRepository vehicleRepository;
     private final VehicleMapper vehicleMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     public CreateVehicleResponse execute(CreateVehicleRequest request, UserEntity currentUser) {
         VehicleEntity preSaved = this.vehicleMapper.map(request);
@@ -36,7 +36,7 @@ public class CreateVehicleUseCase {
         }
 
         VehicleEntity saved = this.vehicleRepository.save(preSaved);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "CREATE", "VEHICLE", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Veículo criado", java.util.Map.of(), java.util.Map.of("active", saved.isActive()),

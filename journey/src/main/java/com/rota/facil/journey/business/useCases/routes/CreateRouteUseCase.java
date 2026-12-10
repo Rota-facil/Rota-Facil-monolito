@@ -1,5 +1,6 @@
 package com.rota.facil.journey.business.useCases.routes;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.journey.business.helpers.routes.CreateRouteRecurringHelper;
 import com.rota.facil.journey.business.helpers.trips.GeneratePathTripNearestNeighborHelper;
 import com.rota.facil.journey.domain.DaysOfWeek;
@@ -23,7 +24,6 @@ import com.rota.facil.places.http.exceptions.InstitutionNotFoundException;
 import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -40,7 +40,7 @@ public class CreateRouteUseCase {
     private final InstitutionRepository institutionRepository;
     private final BoardPointRepository boardPointRepository;
     private final RouteMapper routeMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     public RouteResponse execute(UserEntity currentUser, CreateRouteRequest request) {
         RouteEntity preSaved = this.routeMapper.map(request);
@@ -59,7 +59,7 @@ public class CreateRouteUseCase {
 
         if (saved.getDaysOfWeek().contains(DaysOfWeek.getFromValueDay(LocalDate.now().getDayOfWeek().getValue()))) this.createTrips(saved);
 
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "CREATE", "ROUTE", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Rota criada", java.util.Map.of(), java.util.Map.of("active", saved.getActive()),

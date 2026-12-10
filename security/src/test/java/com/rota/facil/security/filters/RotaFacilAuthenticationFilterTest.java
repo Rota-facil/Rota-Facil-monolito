@@ -44,4 +44,16 @@ class RotaFacilAuthenticationFilterTest {
   filter.doFilterInternal(request,response,chain);
   assertNull(SecurityContextHolder.getContext().getAuthentication()); verify(chain).doFilter(request,response);
  }
+ @Test @DisplayName("Retorna 401 quando usuario ou prefeitura esta inativo")
+ void inactiveTenantIsUnauthorized() throws Exception {
+  var request=FilterFixture.request("Authorization","Bearer token-teste");
+  var response=new MockHttpServletResponse();
+  when(jwtService.extractEmail("token-teste")).thenReturn("inactive@example.test");
+  when(rotaFacilUserDetailsService.loadUserByUsername("inactive@example.test"))
+    .thenThrow(new com.rota.facil.security.http.exceptions.UserNotFoundExceptions());
+  filter.doFilterInternal(request,response,chain);
+  assertEquals(401,response.getStatus());
+  assertNull(SecurityContextHolder.getContext().getAuthentication());
+  verifyNoInteractions(chain);
+ }
 }

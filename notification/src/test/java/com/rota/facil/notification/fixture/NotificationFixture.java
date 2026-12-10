@@ -5,7 +5,7 @@ import java.util.UUID;
 public final class NotificationFixture {
     private NotificationFixture() {}
     public static UserCreatedEvent account() { return new UserCreatedEvent("Ana", "ana@example.com", "Cidade"); }
-    public static CreateDefaultAdminUserEvent admin() { return new CreateDefaultAdminUserEvent(UUID.randomUUID(), "Cidade", "Ana", "ana@example.com", "12345678900", "test-password"); }
+    public static AdminCreatedEvent admin() { return new AdminCreatedEvent(UUID.randomUUID(), "Cidade", "Ana", "ana@example.com", "test-password"); }
     public static DriverCreatedEvent driver() { return new DriverCreatedEvent("Ana", "ana@example.com", "test-password", "Cidade"); }
     public static DocumentEvaluatedEvent document(String status) { return new DocumentEvaluatedEvent("Ana", "ana@example.com", "CNH", status); }
     public static PrefectureApplicationEvaluatedEvent prefecture(String status) { return new PrefectureApplicationEvaluatedEvent("Cidade", "Ana", "ana@example.com", status, "Motivo", "https://example.com/tracking"); }

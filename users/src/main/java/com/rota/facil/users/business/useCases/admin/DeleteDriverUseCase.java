@@ -1,12 +1,12 @@
 package com.rota.facil.users.business.useCases.admin;
 
+import com.rota.facil.messaging.send.UserAccountStatusChangedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.messaging.events.internal.UserAccountStatusChangedEvent;
 import com.rota.facil.users.business.helpers.users.FindDriverByIdHelper;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -16,7 +16,7 @@ import java.util.UUID;
 public class DeleteDriverUseCase {
     private final FindDriverByIdHelper findDriverByIdHelper;
     private final UserRepository userRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final UserAccountStatusChangedEventSend userAccountStatusChangedEventSend;
 
     @Transactional
     public void execute(UUID driverId, UserEntity currentUser) {
@@ -28,7 +28,7 @@ public class DeleteDriverUseCase {
         driver.deactivate();
         userRepository.save(driver);
 
-        eventPublisher.publishEvent(new UserAccountStatusChangedEvent(
+        userAccountStatusChangedEventSend.execute(new UserAccountStatusChangedEvent(
                 driver.getId(),
                 currentUser.getId(),
                 currentUser.getName(),

@@ -1,5 +1,9 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.TripStartedEventSend;
+import com.rota.facil.messaging.send.TripStartedNotificationEventSend;
+
 import com.rota.facil.journey.business.helpers.trips.*;
 import com.rota.facil.journey.domain.*;
 import com.rota.facil.journey.http.dto.request.trips.JoinInTripRequest;
@@ -21,7 +25,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import java.time.LocalTime;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -41,7 +44,9 @@ class InitTripUseCaseTest {
     @Mock VehicleRepository vehicleRepository;
     @Mock TripMapper tripMapper;
     @Mock TripNotificationEventFactory tripNotificationEventFactory;
-    @Mock ApplicationEventPublisher eventPublisher;
+    @Mock private AuditEventRequestedEventSend auditEventRequestedEventSend;
+@Mock private TripStartedEventSend tripStartedEventSend;
+@Mock private TripStartedNotificationEventSend tripStartedNotificationEventSend;
     @InjectMocks InitTripUseCase useCase;
 
     @Test void shouldStartTripAndPublishEvents() {
@@ -75,10 +80,10 @@ class InitTripUseCaseTest {
         verify(tripRepository).save(trip);
         verify(tripNotificationEventFactory).started(trip);
         verify(tripNotificationEventFactory).startedNotification(trip);
-        verify(eventPublisher).publishEvent(emailEvent);
-        verify(eventPublisher).publishEvent(notification);
+        verify(tripStartedEventSend).execute(emailEvent);
+        verify(tripStartedNotificationEventSend).execute(notification);
         var audit = ArgumentCaptor.forClass(AuditEventRequestedEvent.class);
-        verify(eventPublisher).publishEvent(audit.capture());
+        verify(auditEventRequestedEventSend).execute(audit.capture());
         assertEquals("TRIP_STARTED", audit.getValue().action());
         assertEquals(trip.getId(), audit.getValue().resourceId());
         assertEquals(user.getId(), audit.getValue().actorId());
@@ -93,6 +98,6 @@ class InitTripUseCaseTest {
                 () -> useCase.execute(user, trip.getId(), new VehicleCoordinateRequest(0, 0)));
         assertEquals(Progress.STARTED, trip.getActualStatus());
         verifyNoInteractions(calculateDelayHelper, tripRepository, vehicleRepository, userRepository,
-                tripNotificationEventFactory, eventPublisher, tripMapper, generatePathTripNearestNeighborHelper);
+                tripNotificationEventFactory, auditEventRequestedEventSend, tripStartedEventSend, tripStartedNotificationEventSend, tripMapper, generatePathTripNearestNeighborHelper);
     }
 }

@@ -1,4 +1,8 @@
 package com.rota.facil.journey.business.useCases.trips;
+
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.TripCancelledEventSend;
+import com.rota.facil.messaging.send.TripCancelledNotificationEventSend;
 import com.rota.facil.journey.fixture.JourneyFixture;
 import com.rota.facil.journey.persistence.entities.*;
 import com.rota.facil.journey.persistence.repositories.*;
@@ -15,7 +19,6 @@ import com.rota.facil.vehicles.persistence.entities.VehicleEntity;
 import com.rota.facil.vehicles.domain.VehicleStatus;
 import com.rota.facil.messaging.events.internal.*;
 import com.rota.facil.client.http.controllers.OSRMHttpClient;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,10 +34,12 @@ class CancelTripUseCaseTest {
  @Mock TripRepository repo;
  @Mock TripMapper mapper;
  @Mock TripNotificationEventFactory factory;
- @Mock ApplicationEventPublisher publisher;
+ @Mock private AuditEventRequestedEventSend auditEventRequestedEventSend;
+@Mock private TripCancelledEventSend tripCancelledEventSend;
+@Mock private TripCancelledNotificationEventSend tripCancelledNotificationEventSend;
  @InjectMocks CancelTripUseCase useCase;
- @Test void cancelsTripAndPublishesEvents() { var u=user(Role.DRIVER); u.moveToOnRoute(); var t=JourneyFixture.trip(); t.setActualStatus(Progress.STARTED); t.setVehicle(VehicleEntity.builder().build()); var request=new CancelTripRequest("Manutencao"); var event=new TripCancelledEvent(t.getId(),t.getName(),request.reasonOfCancellation(),List.of(),null); when(repo.findTripByIdAndPrefectureIdAndDriverId(t.getId(),u.getPrefecture().getId(),u.getId())).thenReturn(Optional.of(t)); when(repo.save(t)).thenReturn(t); when(factory.cancelled(t)).thenReturn(event); var notification = new TripCancelledNotificationEvent(t.getId(), u.getPrefecture().getId(), t.getName(), request.reasonOfCancellation(), null, List.of()); when(factory.cancelledNotification(t)).thenReturn(notification); when(mapper.map(t)).thenAnswer(i->response(t)); var result=useCase.execute(u,t.getId(),request); assertEquals(t.getId(),result.id()); assertEquals(request.reasonOfCancellation(),result.reasonOfCancellation()); assertEquals(Progress.CANCELLED,t.getActualStatus()); assertEquals(Progress.CANCELLED,t.getTripStatus().getFirst().getProgress()); assertEquals(VehicleStatus.OUT_OF_OPERATION,t.getVehicle().getStatus()); assertEquals(UserStatus.AVAILABLE,u.getStatus()); verify(repo).save(t); verify(publisher).publishEvent(event); verify(publisher).publishEvent(notification); verify(factory).cancelledNotification(t); verify(publisher).publishEvent(any(AuditEventRequestedEvent.class)); }
- @Test void rejectsAlreadyCancelledTrip() { var u=user(Role.DRIVER); var t=JourneyFixture.trip(); t.setActualStatus(Progress.CANCELLED); when(repo.findTripByIdAndPrefectureIdAndDriverId(t.getId(),u.getPrefecture().getId(),u.getId())).thenReturn(Optional.of(t)); assertThrows(TripAlreadyCancelledException.class,()->useCase.execute(u,t.getId(),new CancelTripRequest("Motivo"))); verify(repo,never()).save(any()); verifyNoInteractions(mapper,factory,publisher); }
- @Test void rejectsMissingTrip() { var u=user(Role.DRIVER); var id=UUID.randomUUID(); when(repo.findTripByIdAndPrefectureIdAndDriverId(id,u.getPrefecture().getId(),u.getId())).thenReturn(Optional.empty()); assertThrows(TripNotFoundException.class,()->useCase.execute(u,id,new CancelTripRequest("Motivo"))); verify(repo,never()).save(any()); verifyNoInteractions(mapper,factory,publisher); }
+ @Test void cancelsTripAndPublishesEvents() { var u=user(Role.DRIVER); u.moveToOnRoute(); var t=JourneyFixture.trip(); t.setActualStatus(Progress.STARTED); t.setVehicle(VehicleEntity.builder().build()); var request=new CancelTripRequest("Manutencao"); var event=new TripCancelledEvent(t.getId(),t.getName(),request.reasonOfCancellation(),List.of(),null); when(repo.findTripByIdAndPrefectureIdAndDriverId(t.getId(),u.getPrefecture().getId(),u.getId())).thenReturn(Optional.of(t)); when(repo.save(t)).thenReturn(t); when(factory.cancelled(t)).thenReturn(event); var notification = new TripCancelledNotificationEvent(t.getId(), u.getPrefecture().getId(), t.getName(), request.reasonOfCancellation(), null, List.of()); when(factory.cancelledNotification(t)).thenReturn(notification); when(mapper.map(t)).thenAnswer(i->response(t)); var result=useCase.execute(u,t.getId(),request); assertEquals(t.getId(),result.id()); assertEquals(request.reasonOfCancellation(),result.reasonOfCancellation()); assertEquals(Progress.CANCELLED,t.getActualStatus()); assertEquals(Progress.CANCELLED,t.getTripStatus().getFirst().getProgress()); assertEquals(VehicleStatus.OUT_OF_OPERATION,t.getVehicle().getStatus()); assertEquals(UserStatus.AVAILABLE,u.getStatus()); verify(repo).save(t); verify(tripCancelledEventSend).execute(event); verify(tripCancelledNotificationEventSend).execute(notification); verify(factory).cancelledNotification(t); verify(auditEventRequestedEventSend).execute(any(AuditEventRequestedEvent.class)); }
+ @Test void rejectsAlreadyCancelledTrip() { var u=user(Role.DRIVER); var t=JourneyFixture.trip(); t.setActualStatus(Progress.CANCELLED); when(repo.findTripByIdAndPrefectureIdAndDriverId(t.getId(),u.getPrefecture().getId(),u.getId())).thenReturn(Optional.of(t)); assertThrows(TripAlreadyCancelledException.class,()->useCase.execute(u,t.getId(),new CancelTripRequest("Motivo"))); verify(repo,never()).save(any()); verifyNoInteractions(mapper,factory,auditEventRequestedEventSend, tripCancelledEventSend, tripCancelledNotificationEventSend); }
+ @Test void rejectsMissingTrip() { var u=user(Role.DRIVER); var id=UUID.randomUUID(); when(repo.findTripByIdAndPrefectureIdAndDriverId(id,u.getPrefecture().getId(),u.getId())).thenReturn(Optional.empty()); assertThrows(TripNotFoundException.class,()->useCase.execute(u,id,new CancelTripRequest("Motivo"))); verify(repo,never()).save(any()); verifyNoInteractions(mapper,factory,auditEventRequestedEventSend, tripCancelledEventSend, tripCancelledNotificationEventSend); }
 
 }

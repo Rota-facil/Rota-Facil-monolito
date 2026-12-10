@@ -1,5 +1,6 @@
 package com.rota.facil.places.business.useCases.boardpoints;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.places.business.helpers.boardpoints.FindBoardPointByIdHelper;
 import com.rota.facil.places.domain.UpdateBoardPointData;
 import com.rota.facil.places.http.dto.request.boardpoints.UpdateBoardPointRequest;
@@ -12,7 +13,6 @@ import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.UUID;
 
@@ -22,7 +22,7 @@ public class UpdateBoardPointUseCase {
     private final FindBoardPointByIdHelper findBoardPointByIdHelper;
     private final BoardPointRepository boardPointRepository;
     private final BoardPointMapper boardPointMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     @Transactional
     public BoardPointResponse execute(UUID boardPointId, UpdateBoardPointRequest request, UserEntity currentUser) {
@@ -35,7 +35,7 @@ public class UpdateBoardPointUseCase {
         boardPoint.update(updateData);
 
         BoardPointEntity saved = boardPointRepository.save(boardPoint);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "BOARD_POINT", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Ponto de embarque atualizado", java.util.Map.of(), java.util.Map.of(), java.util.List.of()

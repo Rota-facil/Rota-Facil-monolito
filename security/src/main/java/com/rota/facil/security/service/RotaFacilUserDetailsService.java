@@ -16,9 +16,12 @@ public class RotaFacilUserDetailsService implements UserDetailsService {
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        return new AuthenticatedUser(
-                userRepository.findByEmailAndActiveTrue(email)
-                        .orElseThrow(UserNotFoundExceptions::new)
-        );
+        var user = userRepository.findByEmailAndActiveTrue(email)
+                .orElseThrow(UserNotFoundExceptions::new);
+        // Tenant access is blocked before the asynchronous cascade finishes.
+        if (user.getPrefecture() != null && Boolean.FALSE.equals(user.getPrefecture().getActive())) {
+            throw new UserNotFoundExceptions();
+        }
+        return new AuthenticatedUser(user);
     }
 }

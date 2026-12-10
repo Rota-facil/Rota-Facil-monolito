@@ -1,4 +1,6 @@
 package com.rota.facil.security.business.useCases.auth;
+
+import com.rota.facil.messaging.send.UserCreatedEventSend;
 import com.rota.facil.security.fixture.*;
 import com.rota.facil.security.business.helpers.*;
 import com.rota.facil.security.persistence.entities.*;
@@ -17,7 +19,6 @@ import static org.mockito.Mockito.*;
 import static org.mockito.ArgumentMatchers.*;
 import com.rota.facil.prefectures.business.helpers.FetchPrefectureByIdHelper;
 import com.rota.facil.messaging.events.internal.UserCreatedEvent;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 @ExtendWith(MockitoExtension.class)
 class CreateAccountUseCaseTest {
@@ -26,7 +27,7 @@ class CreateAccountUseCaseTest {
     @Mock private UserRepository userRepository;
     @Mock private JWTService jwtService;
     @Mock private PasswordEncoder passwordEncoder;
-    @Mock private ApplicationEventPublisher eventPublisher;
+    @Mock private UserCreatedEventSend userCreatedEventSend;
     @InjectMocks private CreateAccountUseCase useCase;
 
     @Test @DisplayName("Deve criar conta com sucesso")
@@ -53,7 +54,7 @@ class CreateAccountUseCaseTest {
         assertEquals("encoded-password", actual.getPassword());
         assertEquals(Role.STUDENT, actual.getRole());
         verify(validationCreateAccountHelper).execute(request.cpf(), request.email());
-        verify(eventPublisher).publishEvent(new UserCreatedEvent(saved.getName(), saved.getEmail(), prefecture.getName()));
+        verify(userCreatedEventSend).execute(new UserCreatedEvent(saved.getName(), saved.getEmail(), prefecture.getName()));
         verify(jwtService).generateTokenForNewUser(saved);
     }
     @Test @DisplayName("Deve rejeitar cadastro com CPF duplicado")
@@ -63,6 +64,6 @@ class CreateAccountUseCaseTest {
         when(fetchPrefectureByIdHelper.execute(request.prefectureId())).thenReturn(prefecture);
         doThrow(new CpfAlreadyExistsExceptions()).when(validationCreateAccountHelper).execute(request.cpf(), request.email());
         assertThrows(CpfAlreadyExistsExceptions.class, () -> useCase.execute(request));
-        verifyNoInteractions(userRepository, jwtService, passwordEncoder, eventPublisher);
+        verifyNoInteractions(userRepository, jwtService, passwordEncoder, userCreatedEventSend);
     }
 }

@@ -1,5 +1,8 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.StudentJoinedTripNotificationEventSend;
+
 import com.rota.facil.journey.business.helpers.trips.*;
 import com.rota.facil.journey.domain.*;
 import com.rota.facil.journey.http.dto.request.trips.JoinInTripRequest;
@@ -21,7 +24,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import java.time.LocalTime;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
@@ -32,7 +34,8 @@ class JoinInTripUseCaseTest {
     @Mock TripRepository tripRepository;
     @Mock TripUserRepository tripUserRepository;
     @Mock TripUserMapper tripUserMapper;
-    @Mock ApplicationEventPublisher eventPublisher;
+    @Mock private AuditEventRequestedEventSend auditEventRequestedEventSend;
+@Mock private StudentJoinedTripNotificationEventSend studentJoinedTripNotificationEventSend;
     @Mock TripNotificationEventFactory tripNotificationEventFactory;
     @InjectMocks JoinInTripUseCase useCase;
 
@@ -83,9 +86,9 @@ class JoinInTripUseCaseTest {
         assertSame(institution, saved.getValue().getInstitution());
         verify(tripRepository).save(trip);
         verify(tripNotificationEventFactory).studentJoined(trip, recipient);
-        verify(eventPublisher).publishEvent(event);
+        verify(studentJoinedTripNotificationEventSend).execute(event);
         var audit = ArgumentCaptor.forClass(AuditEventRequestedEvent.class);
-        verify(eventPublisher).publishEvent(audit.capture());
+        verify(auditEventRequestedEventSend).execute(audit.capture());
         assertEquals("STUDENT_JOINED_TRIP", audit.getValue().action());
         assertEquals(user.getId(), audit.getValue().actorId());
         assertEquals(trip.getId(), audit.getValue().resourceId());
@@ -95,14 +98,14 @@ class JoinInTripUseCaseTest {
         var user = TripUseCaseFixture.user(Role.STUDENT);
         assertThrows(InvalidTripGoingReturnException.class, () -> useCase.execute(UUID.randomUUID(), user,
                 new JoinInTripRequest(UUID.randomUUID(), UUID.randomUUID(), false, false)));
-        verifyNoInteractions(tripRepository, tripUserRepository, tripUserMapper, eventPublisher, tripNotificationEventFactory);
+        verifyNoInteractions(tripRepository, tripUserRepository, tripUserMapper, auditEventRequestedEventSend, studentJoinedTripNotificationEventSend, tripNotificationEventFactory);
     }
     @Test void shouldRejectMissingTrip() {
         var user = TripUseCaseFixture.user(Role.STUDENT);
         var id = UUID.randomUUID();
         when(tripRepository.findTripByIdAndPrefectureId(id, user.getPrefecture().getId())).thenReturn(Optional.empty());
         assertThrows(TripNotFoundException.class, () -> useCase.execute(id, user, request()));
-        verifyNoInteractions(tripUserRepository, tripUserMapper, eventPublisher, tripNotificationEventFactory);
+        verifyNoInteractions(tripUserRepository, tripUserMapper, auditEventRequestedEventSend, studentJoinedTripNotificationEventSend, tripNotificationEventFactory);
     }
     @Test void shouldRejectExistingStudent() {
         var user = TripUseCaseFixture.user(Role.STUDENT);
@@ -151,6 +154,6 @@ class JoinInTripUseCaseTest {
         assertEquals(2L, trip.getStudents());
         verify(tripRepository, never()).save(any());
         verify(tripUserRepository, never()).save(any());
-        verifyNoInteractions(tripUserMapper, eventPublisher, tripNotificationEventFactory);
+        verifyNoInteractions(tripUserMapper, auditEventRequestedEventSend, studentJoinedTripNotificationEventSend, tripNotificationEventFactory);
     }
 }

@@ -10,4 +10,8 @@ public record CreateDefaultAdminUserEvent(
         String cpf,
         String password
 ) {
+    @Override
+    public String toString() {
+        return "CreateDefaultAdminUserEvent[credentials=REDACTED]";
+    }
 }

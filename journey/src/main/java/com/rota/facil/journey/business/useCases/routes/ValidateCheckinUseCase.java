@@ -1,5 +1,6 @@
 package com.rota.facil.journey.business.useCases.routes;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.journey.domain.Presence;
 import com.rota.facil.journey.http.dto.request.routes.UserLocationCheakinRequest;
 import com.rota.facil.journey.http.exceptions.TripUserNotFoundExeption;
@@ -9,7 +10,6 @@ import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.util.UUID;
 
@@ -17,7 +17,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ValidateCheckinUseCase {
     private final TripUserRepository tripUserRepository;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     public void execute(UUID tripId, UserEntity currentUser, UserLocationCheakinRequest request) {
         TripUserEntity tripUser = this.tripUserRepository.findTripNotStartedByLatitudeAndLongitude(tripId, request.latitude(), request.longitude(), currentUser.getId())
@@ -26,7 +26,7 @@ public class ValidateCheckinUseCase {
         tripUser.setPresence(Presence.CHECKIN);
 
         this.tripUserRepository.save(tripUser);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "STUDENT_CHECKIN", "TRIP", tripId, currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Aluno realizou check-in na viagem", java.util.Map.of("presence", "PENDING"),

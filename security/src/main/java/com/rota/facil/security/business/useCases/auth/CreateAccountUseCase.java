@@ -1,5 +1,6 @@
 package com.rota.facil.security.business.useCases.auth;
 
+import com.rota.facil.messaging.send.UserCreatedEventSend;
 import com.rota.facil.prefectures.business.helpers.FetchPrefectureByIdHelper;
 import com.rota.facil.prefectures.persistence.entitites.PrefectureEntity;
 import com.rota.facil.security.business.helpers.ValidationCreateAccountHelper;
@@ -12,7 +13,6 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.messaging.events.internal.UserCreatedEvent;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import com.rota.facil.annotations.UseCase;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +25,7 @@ public class CreateAccountUseCase {
     private final UserRepository userRepository;
     private final JWTService jwtService;
     private final PasswordEncoder passwordEncoder;
-    private final ApplicationEventPublisher eventPublisher;
+    private final UserCreatedEventSend userCreatedEventSend;
 
     @Transactional
     public TokenResponse execute(CreateAccountRequest request) {
@@ -44,7 +44,7 @@ public class CreateAccountUseCase {
 
         UserEntity userCreated = this.userRepository.save(newUser);
 
-        this.eventPublisher.publishEvent(new UserCreatedEvent(
+        userCreatedEventSend.execute(new UserCreatedEvent(
                 userCreated.getName(),
                 userCreated.getEmail(),
                 prefecture.getName()

@@ -1,5 +1,6 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.journey.business.helpers.trips.*;
 import com.rota.facil.journey.domain.Delay;
 import com.rota.facil.journey.domain.Progress;
@@ -15,7 +16,6 @@ import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import com.rota.facil.annotations.UseCase;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,7 +33,7 @@ public class ReturnTripUseCase {
     private final RegisterIgnoredInstitutionsHelper registerIgnoredInstitutionsHelper;
     private final TripRepository tripRepository;
     private final TripMapper tripMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     @Transactional
     public TripResponse execute(UserEntity currentUser, UUID tripId) {
@@ -51,7 +51,7 @@ public class ReturnTripUseCase {
         this.generatePathTripNearestNeighborHelper.execute(institutionsToBeVisitInGoing, boardPointsToBeVisitInGoing, tripFound);
 
         TripEntity savedTrip = this.tripRepository.save(tripFound);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "TRIP_RETURN_STARTED", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Motorista iniciou a volta da viagem", java.util.Map.of("status", "RETURN_FINISHED"),

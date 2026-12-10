@@ -43,7 +43,7 @@ public class AuthController {
     @PostMapping("/complete/google")
     public ResponseEntity<TokenResponse> completeGoogleLogin(
             @RequestParam(name = "pendingToken") UUID pendingToken,
-            @RequestBody CompleteGoogleLoginRequest request
+            @RequestBody @Valid CompleteGoogleLoginRequest request
     ) {
         return ResponseEntity.ok(this.completeGoogleLoginUseCase.execute(pendingToken, request));
     }

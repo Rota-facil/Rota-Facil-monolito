@@ -1,4 +1,22 @@
 services:
+  rota-facil-rabbitmq:
+    hostname: rota-facil-rabbitmq
+    image: rabbitmq:4.2.9-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-rota-facil}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-admin}
+    ports:
+      - "127.0.0.1:${RABBITMQ_PORT:-5672}:5672"
+      - "127.0.0.1:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   rota-facil-database:
     image: postgis/postgis:16-3.4
     container_name: rota-facil-database
@@ -60,5 +78,6 @@ services:
     restart: unless-stopped
 
 volumes:
+  rabbitmq-data:
   rota-facil-db-data:
   minio-data:

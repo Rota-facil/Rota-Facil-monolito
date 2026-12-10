@@ -1,10 +1,12 @@
 package com.rota.facil.vehicles.business.useCases.vehicles;
+
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.VehicleDeletedEventSend;
 import java.util.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import com.rota.facil.vehicles.fixture.VehicleFixture;
 import com.rota.facil.vehicles.business.helpers.*;
 import com.rota.facil.vehicles.domain.*;
@@ -25,12 +27,13 @@ import static org.mockito.Mockito.*;
 class DeleteVehicleUseCaseTest {
     @Mock FindAnyVehicleByIdHelper helper;
     @Mock VehicleRepository repository;
-    @Mock ApplicationEventPublisher publisher;
+    @Mock private AuditEventRequestedEventSend auditEventRequestedEventSend;
+@Mock private VehicleDeletedEventSend vehicleDeletedEventSend;
     @InjectMocks DeleteVehicleUseCase useCase;
     @Test void deactivatesVehicle() { var user = VehicleFixture.driver(); var vehicle = VehicleFixture.vehicle(); var pid = user.getPrefecture().getId(); vehicle.setDriver(user); when(helper.execute(vehicle.getId(),pid)).thenReturn(vehicle);
-        useCase.execute(vehicle.getId(),user); assertFalse(vehicle.isActive()); assertNull(vehicle.getDriver()); verify(repository).save(vehicle); verify(publisher).publishEvent(any(VehicleDeletedEvent.class)); verify(publisher).publishEvent(any(AuditEventRequestedEvent.class));
+        useCase.execute(vehicle.getId(),user); assertFalse(vehicle.isActive()); assertNull(vehicle.getDriver()); verify(repository).save(vehicle); verify(vehicleDeletedEventSend).execute(any(VehicleDeletedEvent.class)); verify(auditEventRequestedEventSend).execute(any(AuditEventRequestedEvent.class));
     }
     @Test void rejectsOperatingVehicle() { var user = VehicleFixture.driver(); var vehicle = VehicleFixture.vehicle(); var pid = user.getPrefecture().getId(); vehicle.setStatus(VehicleStatus.OPERATION); when(helper.execute(vehicle.getId(),pid)).thenReturn(vehicle);
-        assertThrows(VehicleInOperationException.class,()->useCase.execute(vehicle.getId(),user)); assertTrue(vehicle.isActive()); verifyNoInteractions(repository,publisher);
+        assertThrows(VehicleInOperationException.class,()->useCase.execute(vehicle.getId(),user)); assertTrue(vehicle.isActive()); verifyNoInteractions(repository,auditEventRequestedEventSend, vehicleDeletedEventSend);
     }
 }

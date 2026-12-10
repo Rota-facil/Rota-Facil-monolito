@@ -1,5 +1,6 @@
 package com.rota.facil.users.business.useCases.admin;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.users.business.helpers.users.FindDriverByIdHelper;
 import com.rota.facil.users.business.helpers.users.ValidateCpfHelper;
@@ -12,7 +13,6 @@ import com.rota.facil.users.persistence.mappers.UserMapper;
 import com.rota.facil.users.persistence.repositories.UserRepository;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -25,7 +25,7 @@ public class UpdateDriverUseCase {
     private final ValidateEmailHelper validateEmailHelper;
     private final UserRepository userRepository;
     private final UserMapper userMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     @Transactional
     public UserResponse execute(
@@ -48,7 +48,7 @@ public class UpdateDriverUseCase {
 
         driver.update(data);
         UserEntity saved = userRepository.save(driver);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "USER", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Motorista atualizado", java.util.Map.of(), java.util.Map.of(), java.util.List.of()

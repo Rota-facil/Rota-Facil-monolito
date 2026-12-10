@@ -1,5 +1,8 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.StudentLeftTripNotificationEventSend;
+
 import com.rota.facil.journey.business.helpers.trips.TripNotificationEventFactory;
 import com.rota.facil.journey.domain.*;
 import com.rota.facil.journey.http.exceptions.*;
@@ -12,7 +15,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.*;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.context.ApplicationEventPublisher;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -22,7 +24,8 @@ class LeaveTripUseCaseTest {
     @Mock TripRepository tripRepository;
     @Mock TripUserRepository tripUserRepository;
     @Mock TripNotificationEventFactory factory;
-    @Mock ApplicationEventPublisher publisher;
+    @Mock private AuditEventRequestedEventSend auditEventRequestedEventSend;
+@Mock private StudentLeftTripNotificationEventSend studentLeftTripNotificationEventSend;
     @InjectMocks LeaveTripUseCase useCase;
 
     @Test void shouldRemoveStudentBeforeDeparture() { verifyDeparture(Progress.NOT_STARTED, true); }
@@ -52,9 +55,9 @@ class LeaveTripUseCaseTest {
             verify(tripRepository, never()).save(any());
         }
         verify(factory).studentLeft(trip, recipient);
-        verify(publisher).publishEvent(notification);
-        verify(publisher).publishEvent(new AuditEventRequestedEvent("STUDENT_LEFT_TRIP", "TRIP", trip.getId(), user.getId(), user.getName(), user.getEmail(), user.getRole().name(), prefectureId, true, "Aluno saiu da viagem", Map.of(), Map.of("presence", remove ? "REMOVED" : "ABSENT"), List.of("presence")));
-        verifyNoMoreInteractions(publisher);
+        verify(studentLeftTripNotificationEventSend).execute(notification);
+        verify(auditEventRequestedEventSend).execute(new AuditEventRequestedEvent("STUDENT_LEFT_TRIP", "TRIP", trip.getId(), user.getId(), user.getName(), user.getEmail(), user.getRole().name(), prefectureId, true, "Aluno saiu da viagem", Map.of(), Map.of("presence", remove ? "REMOVED" : "ABSENT"), List.of("presence")));
+        verifyNoMoreInteractions(auditEventRequestedEventSend, studentLeftTripNotificationEventSend);
     }
 
     @Test void shouldRejectMissingTrip() {
@@ -62,7 +65,7 @@ class LeaveTripUseCaseTest {
         UUID id = UUID.randomUUID();
         when(tripRepository.findTripByIdAndPrefectureId(id, user.getPrefecture().getId())).thenReturn(Optional.empty());
         assertThrows(TripNotFoundException.class, () -> useCase.execute(id, user));
-        verifyNoInteractions(tripUserRepository, factory, publisher);
+        verifyNoInteractions(tripUserRepository, factory, auditEventRequestedEventSend, studentLeftTripNotificationEventSend);
         verify(tripRepository, never()).save(any());
     }
 
@@ -75,6 +78,6 @@ class LeaveTripUseCaseTest {
         verify(tripRepository, never()).save(any());
         verify(tripUserRepository, never()).delete(any());
         verify(tripUserRepository, never()).save(any());
-        verifyNoInteractions(factory, publisher);
+        verifyNoInteractions(factory, auditEventRequestedEventSend, studentLeftTripNotificationEventSend);
     }
 }

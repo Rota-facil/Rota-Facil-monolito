@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.StudentLeftTripNotificationEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.journey.business.helpers.trips.TripNotificationEventFactory;
 import com.rota.facil.journey.domain.Presence;
@@ -14,7 +16,6 @@ import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import com.rota.facil.messaging.events.internal.NotificationRecipient;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -25,7 +26,8 @@ public class LeaveTripUseCase {
     private final TripRepository tripRepository;
     private final TripUserRepository tripUserRepository;
     private final TripNotificationEventFactory tripNotificationEventFactory;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
+    private final StudentLeftTripNotificationEventSend studentLeftTripNotificationEventSend;
 
     @Transactional
     public void execute(UUID tripId, UserEntity currentUser) {
@@ -43,9 +45,9 @@ public class LeaveTripUseCase {
             tripUserRepository.save(tripUser);
         }
 
-        eventPublisher.publishEvent(tripNotificationEventFactory.studentLeft(
+        studentLeftTripNotificationEventSend.execute(tripNotificationEventFactory.studentLeft(
                 trip, new NotificationRecipient(currentUser.getId(), currentUser.getName())));
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "STUDENT_LEFT_TRIP", "TRIP", trip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Aluno saiu da viagem", java.util.Map.of(),

@@ -1,5 +1,6 @@
 package com.rota.facil.vehicles.business.useCases.vehicles;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.vehicles.business.helpers.FindDriverForVehicleUpdateHelper;
 import com.rota.facil.vehicles.business.helpers.FindVehicleByIdHelper;
@@ -12,7 +13,6 @@ import com.rota.facil.vehicles.persistence.repositories.VehicleRepository;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
@@ -23,7 +23,7 @@ public class UpdateVehicleUseCase {
     private final FindDriverForVehicleUpdateHelper findDriverForVehicleUpdateHelper;
     private final VehicleRepository vehicleRepository;
     private final VehicleMapper vehicleMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
     @Transactional
     public UpdateVehicleResponse execute(UUID vehicleId, UpdateVehicleRequest request, UserEntity currentUser) {
@@ -34,7 +34,7 @@ public class UpdateVehicleUseCase {
         vehicle.update(updateData);
 
         VehicleEntity saved = vehicleRepository.save(vehicle);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "VEHICLE", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Veículo atualizado", java.util.Map.of(), java.util.Map.of(), java.util.List.of()

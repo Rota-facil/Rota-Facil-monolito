@@ -1,5 +1,6 @@
 package com.rota.facil.journey.business.helpers.trips;
 
+import com.rota.facil.messaging.send.InstitutionArrivalNotificationEventSend;
 import com.rota.facil.journey.domain.Delay;
 import com.rota.facil.journey.domain.Progress;
 import com.rota.facil.journey.persistence.entities.InstitutionRouteEntity;
@@ -11,7 +12,6 @@ import com.rota.facil.places.http.exceptions.InstitutionNotFoundException;
 import com.rota.facil.places.persistence.entitites.InstitutionEntity;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
-import org.springframework.context.ApplicationEventPublisher;
 
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -28,7 +28,7 @@ public class ProcessInstitutionArrivalHelper {
     private final TripStatusRepository tripStatusRepository;
     private final RouteRepository routeRepository;
     private final TripNotificationEventFactory tripNotificationEventFactory;
-    private final ApplicationEventPublisher eventPublisher;
+    private final InstitutionArrivalNotificationEventSend institutionArrivalNotificationEventSend;
 
     public void execute(TripEntity trip, InstitutionEntity institution, LocalDateTime arrivalDate) {
         RouteEntity route = trip.getRoute();
@@ -68,7 +68,7 @@ public class ProcessInstitutionArrivalHelper {
         Delay delayInstitutionArrival = this.calculateDelayHelper.execute(institutionRouteFind.getInstitutionTimeGoing(), LocalTime.now());
         trip.addNewStatus(Progress.INSTITUTION_ARRIVAL, institution.getName(), delayInstitutionArrival);
         this.tripRepository.save(trip);
-        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.institutionArrival(trip, institution, false));
+        institutionArrivalNotificationEventSend.execute(this.tripNotificationEventFactory.institutionArrival(trip, institution, false));
 
         if (AllInstitutionsToBeVisitedInGoing.size() != AllInstitutionsVisitedInGoing.size()) return;
 
@@ -88,6 +88,6 @@ public class ProcessInstitutionArrivalHelper {
         Delay delayReturn = this.calculateDelayHelper.execute(trip.getRoute().getGoingFinish(), LocalTime.now());
         trip.addNewStatus(Progress.INSTITUTION_ARRIVAL, institution.getName(), delayReturn);
         tripRepository.save(trip);
-        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.institutionArrival(trip, institution, true));
+        institutionArrivalNotificationEventSend.execute(this.tripNotificationEventFactory.institutionArrival(trip, institution, true));
     }
 }

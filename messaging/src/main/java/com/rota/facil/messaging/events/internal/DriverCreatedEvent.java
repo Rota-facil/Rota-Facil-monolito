@@ -6,4 +6,8 @@ public record DriverCreatedEvent(
         String password,
         String prefectureName
 ) {
+    @Override
+    public String toString() {
+        return "DriverCreatedEvent[credentials=REDACTED]";
+    }
 }

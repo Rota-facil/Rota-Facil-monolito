@@ -1,5 +1,7 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.StudentJoinedTripNotificationEventSend;
 import com.rota.facil.journey.domain.Progress;
 import com.rota.facil.journey.http.exceptions.*;
 import com.rota.facil.journey.http.dto.request.trips.JoinInTripRequest;
@@ -21,7 +23,6 @@ import com.rota.facil.messaging.events.internal.NotificationRecipient;
 import com.rota.facil.journey.business.helpers.trips.TripNotificationEventFactory;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
@@ -32,7 +33,8 @@ public class JoinInTripUseCase {
     private final TripRepository tripRepository;
     private final TripUserRepository tripUserRepository;
     private final TripUserMapper tripUserMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
+    private final StudentJoinedTripNotificationEventSend studentJoinedTripNotificationEventSend;
     private final TripNotificationEventFactory tripNotificationEventFactory;
 
     @Transactional
@@ -80,9 +82,9 @@ public class JoinInTripUseCase {
         this.tripRepository.save(tripFound);
 
         TripUserEntity savedTripUser = this.tripUserRepository.save(userJoinInTrip);
-        eventPublisher.publishEvent(this.tripNotificationEventFactory.studentJoined(
+        studentJoinedTripNotificationEventSend.execute(this.tripNotificationEventFactory.studentJoined(
                 tripFound, new NotificationRecipient(currentUser.getId(), currentUser.getName())));
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "STUDENT_JOINED_TRIP", "TRIP", tripFound.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Aluno entrou na viagem", java.util.Map.of(),

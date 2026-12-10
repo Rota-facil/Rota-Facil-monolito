@@ -1,5 +1,6 @@
 package com.rota.facil.prefectures.business.useCases.prefectures;
 
+import com.rota.facil.messaging.send.PrefectureApplicationEvaluatedEventSend;
 import com.rota.facil.annotations.UseCase;
 import com.rota.facil.messaging.events.internal.PrefectureApplicationEvaluatedEvent;
 import com.rota.facil.prefectures.business.helpers.CreatePrefectureHelper;
@@ -10,7 +11,6 @@ import com.rota.facil.prefectures.persistence.entitites.PrefectureApplicationEnt
 import com.rota.facil.prefectures.persistence.mappers.PrefectureApplicationMapper;
 import com.rota.facil.prefectures.persistence.repositories.PrefectureApplicationRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,7 +22,7 @@ public class EvaluatePrefectureApplicationUseCase {
     private final CreatePrefectureHelper createPrefectureHelper;
     private final PrefectureApplicationRepository prefectureApplicationRepository;
     private final PrefectureApplicationMapper prefectureApplicationMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final PrefectureApplicationEvaluatedEventSend prefectureApplicationEvaluatedEventSend;
 
     @Value("${app.public-tracking-url}")
     private String publicTrackingUrl;
@@ -43,7 +43,7 @@ public class EvaluatePrefectureApplicationUseCase {
 
         if (saved.isApproved()) this.createPrefectureHelper.execute(this.prefectureApplicationMapper.mapToCreatePrefecture(saved));
 
-        this.eventPublisher.publishEvent(new PrefectureApplicationEvaluatedEvent(
+        prefectureApplicationEvaluatedEventSend.execute(new PrefectureApplicationEvaluatedEvent(
                 saved.getName(),
                 saved.getResponsibleName(),
                 saved.getResponsibleEmail(),

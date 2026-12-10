@@ -1,5 +1,6 @@
 package com.rota.facil.places.business.useCases.boardpoints;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
 import com.rota.facil.places.http.dto.request.boardpoints.CreateBoardPointRequest;
 import com.rota.facil.places.http.dto.response.boardpoints.CreateBoardPointResponse;
 import com.rota.facil.places.persistence.entitites.BoardPointEntity;
@@ -9,7 +10,6 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.context.ApplicationEventPublisher;
 import com.rota.facil.annotations.UseCase;
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
@@ -21,7 +21,7 @@ import org.locationtech.jts.geom.PrecisionModel;
 public class CreateBoardPointUseCase {
     private final BoardPointRepository boardPointRepository;
     private final BoardPointMapper boardPointMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
 
 
     public CreateBoardPointResponse execute(CreateBoardPointRequest request, UserEntity currentUser) {
@@ -33,7 +33,7 @@ public class CreateBoardPointUseCase {
         preSaved.setGeom(point);
 
         BoardPointEntity saved = this.boardPointRepository.save(preSaved);
-        eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "CREATE", "BOARD_POINT", saved.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Ponto de embarque criado", java.util.Map.of(),

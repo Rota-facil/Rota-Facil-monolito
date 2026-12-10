@@ -1,5 +1,8 @@
 package com.rota.facil.journey.business.useCases.trips;
 
+import com.rota.facil.messaging.send.AuditEventRequestedEventSend;
+import com.rota.facil.messaging.send.TripCancelledEventSend;
+import com.rota.facil.messaging.send.TripCancelledNotificationEventSend;
 import com.rota.facil.journey.business.helpers.trips.TripNotificationEventFactory;
 import com.rota.facil.journey.domain.Delay;
 import com.rota.facil.journey.domain.Progress;
@@ -15,7 +18,6 @@ import com.rota.facil.users.persistence.entities.UserEntity;
 import com.rota.facil.messaging.events.internal.AuditEventRequestedEvent;
 import lombok.RequiredArgsConstructor;
 import com.rota.facil.annotations.UseCase;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
@@ -27,7 +29,9 @@ public class CancelTripUseCase {
     private final TripRepository tripRepository;
     private final TripMapper tripMapper;
     private final TripNotificationEventFactory tripNotificationEventFactory;
-    private final ApplicationEventPublisher eventPublisher;
+    private final AuditEventRequestedEventSend auditEventRequestedEventSend;
+    private final TripCancelledEventSend tripCancelledEventSend;
+    private final TripCancelledNotificationEventSend tripCancelledNotificationEventSend;
 
     @Transactional
     public TripResponse execute(UserEntity currentUser, UUID tripId, CancelTripRequest request) {
@@ -54,9 +58,9 @@ public class CancelTripUseCase {
         currentUser.moveToAvailable();
 
         TripEntity savedTrip = tripRepository.save(trip);
-        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.cancelled(savedTrip));
-        this.eventPublisher.publishEvent(this.tripNotificationEventFactory.cancelledNotification(savedTrip));
-        this.eventPublisher.publishEvent(new AuditEventRequestedEvent(
+        tripCancelledEventSend.execute(this.tripNotificationEventFactory.cancelled(savedTrip));
+        tripCancelledNotificationEventSend.execute(this.tripNotificationEventFactory.cancelledNotification(savedTrip));
+        auditEventRequestedEventSend.execute(new AuditEventRequestedEvent(
                 "UPDATE", "TRIP", savedTrip.getId(), currentUser.getId(), currentUser.getName(),
                 currentUser.getEmail(), currentUser.getRole().name(), currentUser.getPrefecture().getId(), true,
                 "Viagem cancelada", java.util.Map.of("status", "IN_PROGRESS"),
