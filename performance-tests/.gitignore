@@ -1,0 +1,8 @@
+﻿results/*
+!results/.gitkeep
+.env
+*.local.json
+schema-local.sql
+seed-local.sql
+__pycache__/
+*.pyc
