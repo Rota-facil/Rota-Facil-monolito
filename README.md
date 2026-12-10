@@ -17,6 +17,7 @@ Este repositório representa a arquitetura nova do sistema. Ele substitui a anti
 - [Arquivos e MinIO](#arquivos-e-minio)
 - [Integração com inteligência](#integração-com-inteligência)
 - [Execução local](#execução-local)
+- [CI: testes unitários e cobertura](#ci-testes-unitários-e-cobertura)
 - [Testes de mutação com PIT](#testes-de-mutação-com-pit)
 - [Estrutura de código](#estrutura-de-código)
 - [Diagrama de classes](#diagrama-de-classes)
@@ -521,6 +522,22 @@ A suíte `RabbitMessagingTestcontainersIT` verifica fanout da desativação, pub
 O perfil `application-integration.properties` fornece configurações exclusivas de teste. As chaves RSA são geradas em memória e os dados são limpos antes de cada cenário, apenas no banco criado pelo Testcontainers. A classe usa `@Execution(SAME_THREAD)` para executar os cenários sequencialmente e `@DirtiesContext(AFTER_CLASS)` para descartar o contexto Spring ao concluir a classe. As verificações SQL observam os dados efetivamente persistidos pelas requisições, sem uma transação de teste envolvendo todo o cenário.
 
 Somente o envio de e-mails é substituído por `@MockitoBean JavaMailSender`, evitando SMTP externo. Banco, RabbitMQ, autenticação e armazenamento são reais; OAuth Google, inteligência e OSRM não são exercitados nesta suíte. A presença do container MinIO permite inicializar a aplicação completa, mas os testes de rotas não validam operações com arquivos.
+
+## CI: testes unitários e cobertura
+
+O workflow `.github/workflows/unit-tests.yml` executa os testes unitários de todos os módulos em pushes, pull requests e acionamento manual pelo GitHub Actions, usando Java 21. Não faz deploy, não exige serviços externos ou secrets e não impõe percentual mínimo de cobertura. Testes com falha deixam a execução com falha; não são configuradas regras de proteção de branches.
+
+Para executar a mesma análise localmente:
+
+```bash
+./mvnw --batch-mode --no-transfer-progress --fail-at-end -Punit-coverage clean test
+```
+
+O perfil `unit-coverage` usa JaCoCo e exclui os testes `*IT`, `*IntegrationTest` e `OAuth2PostgresPersistenceTest`, que dependem de infraestrutura. Não altera os perfis de integração e mutação existentes.
+
+A cobertura de linhas, instruções e ramificações aparece no resumo da execução no GitHub Actions, separada por módulo. O artefato `testes-e-cobertura`, disponível por 14 dias, contém os relatórios do Surefire e o HTML/XML do JaCoCo. Após baixar e extrair, abra `<módulo>/target/site/jacoco/index.html`. Os módulos sem código ou sem dados de execução podem não gerar relatório.
+
+Se algum teste falhar, uma etapa adicional tenta gerar os relatórios com os dados coletados até a falha e disponibilizá-los no artefato. Localmente, isso pode ser feito com `./mvnw -Punit-coverage jacoco:report`.
 
 ## Testes de mutação com PIT
 
